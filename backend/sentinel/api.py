@@ -27,6 +27,7 @@ from .models import (
     SITE_NAME,
     SITE_TZ_NAME,
     ZONES,
+    iso_to_ms,
     AcknowledgeRequest,
     ControlRequest,
     CreateRunRequest,
@@ -50,7 +51,7 @@ class AnalyzeUploadRequest(BaseModel):
     question: str = Field(default="", max_length=300)
     frames: list[UploadFrameItem] = Field(min_length=1, max_length=6)
 from .query import QueryService
-from .sources import CATALOG_TEMPLATES, MEDIA_DIR, list_media_assets
+from .sources import CATALOG_TEMPLATES, MEDIA_DIR, TEMPLATE_MAP, list_media_assets
 from .storage import Storage
 
 SESSION_COOKIE = "sentinel_session"
@@ -182,7 +183,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
         sess = _require_session(sentinel_session)
         _check_csrf(sess, x_csrf_token)
         try:
-            effective_mode = "recorded" if body.template_id == "recorded_gate_demo" else body.mode
+            effective_mode = TEMPLATE_MAP.get(body.template_id, {}).get("mode", "simulation")
             run_id = coordinator.create_run(
                 session_id=sess["session_id"],
                 mode=effective_mode,
@@ -290,9 +291,21 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
         )
 
+    def evidence_range(start: str | None, end: str | None) -> dict[str, int | None]:
+        try:
+            first = iso_to_ms(start) if start else None
+            last = iso_to_ms(end) if end else None
+            if first is not None and last is not None and first > last:
+                raise ValueError
+        except (ValueError, OverflowError, OSError):
+            raise HTTPException(status_code=422, detail={"message": "Invalid evidence time range."})
+        return {"from_ms": first, "to_ms": last}
+
     @app.get("/api/v1/runs/{run_id}/frames")
     async def get_frames(
         run_id: str,
+        start: str | None = Query(default=None, alias="from"),
+        to: str | None = None,
         object_type: str | None = None,
         color: str | None = None,
         zone: str | None = None,
@@ -309,6 +322,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
         _require_run(run_id, sess["session_id"])
         return query.list_frames(
             run_id,
+            **evidence_range(start, to),
             object_type=object_type or None,
             color=color or None,
             zone=zone or None,
@@ -333,6 +347,8 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
     @app.get("/api/v1/runs/{run_id}/events")
     async def get_events(
         run_id: str,
+        start: str | None = Query(default=None, alias="from"),
+        to: str | None = None,
         kind: str | None = None,
         category: str | None = None,
         object_type: str | None = None,
@@ -346,6 +362,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
         _require_run(run_id, sess["session_id"])
         return query.list_events(
             run_id, kind=kind or None, category=category or None,
+            **evidence_range(start, to),
             object_type=object_type or None, color=color or None,
             zone=zone or None, limit=limit, offset=offset,
         )
@@ -386,7 +403,7 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
         sess = _require_session(sentinel_session)
         _check_csrf(sess, x_csrf_token)
         _require_run(run_id, sess["session_id"])
-        status_code, rev, payload = storage.acknowledge_incident(
+        status_code, rev, payload = coordinator.acknowledge_incident(
             run_id=run_id,
             session_id=sess["session_id"],
             incident_id=incident_id,

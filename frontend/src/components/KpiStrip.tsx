@@ -1,86 +1,86 @@
-import { AlertTriangle, BatteryCharging, BellRing, Film, GitCommitHorizontal } from "lucide-react";
+import { ArrowUpRight, Battery, BellRing, Box, ScanLine, ShieldAlert } from "lucide-react";
 import type { RunSnapshot } from "../types";
 
-interface Props {
-  snapshot: RunSnapshot;
-  onJump: (tab: "evidence" | "incidents", filter?: string) => void;
-}
+export type Metric = "frames" | "tracks" | "active" | "new";
 
-export function KpiStrip({ snapshot, onJump }: Props) {
-  const tel = snapshot.latest_telemetry;
-  const battVal = tel && typeof tel.battery_pct === "number" ? `${tel.battery_pct.toFixed(1)}%` : "Missing";
-  const battTone =
-    !tel || tel.quality === "missing"
-      ? "text-amber-300"
-      : (tel.battery_pct ?? 100) < 10
-        ? "text-rose-300"
-        : (tel.battery_pct ?? 100) < 20
-          ? "text-amber-300"
-          : "text-emerald-300";
-
+export function KpiStrip({ snapshot, onJump }: { snapshot: RunSnapshot; onJump: (metric: Metric) => void }) {
+  const { counts, latest_telemetry: tel } = snapshot;
+  const battery = tel?.battery_pct;
   const cards = [
     {
-      label: "Indexed frames",
-      value: snapshot.counts.indexed_frames,
-      sub: `${snapshot.cursor}/${snapshot.total_batches} ticks`,
-      icon: Film,
-      tone: "text-cyan-300",
-      onClick: () => onJump("evidence", "frames"),
+      id: "frames",
+      name: "Indexed frames",
+      value: counts.indexed_frames,
+      icon: ScanLine,
+      tone: "text-cyan-300 bg-cyan-400/10",
     },
     {
-      label: "Unique tracks",
-      value: snapshot.counts.unique_tracks,
-      sub: `${snapshot.counts.total_entries} gate entries`,
-      icon: GitCommitHorizontal,
-      tone: "text-slate-100",
-      onClick: () => onJump("evidence", "entries"),
+      id: "tracks",
+      name: "Unique tracks",
+      value: counts.unique_tracks,
+      icon: Box,
+      tone: "text-violet-300 bg-violet-400/10",
     },
     {
-      label: "Active incidents",
-      value: snapshot.counts.active_incidents,
-      sub: `${snapshot.counts.unobserved_incidents} unobserved`,
-      icon: AlertTriangle,
-      tone: snapshot.counts.active_incidents > 0 ? "text-rose-300" : "text-slate-100",
-      onClick: () => onJump("incidents", "active"),
+      id: "active",
+      name: "Active incidents",
+      value: counts.active_incidents,
+      icon: ShieldAlert,
+      tone: "text-rose-300 bg-rose-400/10",
     },
     {
-      label: "New reviews",
-      value: snapshot.counts.new_reviews,
-      sub: "Awaiting operator ack",
+      id: "new",
+      name: "New reviews",
+      value: counts.new_reviews,
       icon: BellRing,
-      tone: snapshot.counts.new_reviews > 0 ? "text-amber-300" : "text-slate-100",
-      onClick: () => onJump("incidents", "new"),
+      tone: "text-amber-300 bg-amber-400/10",
     },
-    {
-      label: "Drone battery",
-      value: battVal,
-      sub: tel ? `${tel.quality} · ${Math.round((tel.age_ms ?? 0) / 1000)}s age` : "No telemetry yet",
-      icon: BatteryCharging,
-      tone: battTone,
-      onClick: () => onJump("evidence", "frames"),
-    },
-  ];
-
+  ] as const;
   return (
-    <section aria-label="Key monitoring metrics" className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-      {cards.map((c) => {
-        const Icon = c.icon;
-        return (
-          <button
-            key={c.label}
-            type="button"
-            onClick={c.onClick}
-            className="sentinel-card group flex flex-col justify-between p-3.5 text-left transition hover:border-cyan-400/50 hover:bg-navy-850 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
-          >
-            <div className="flex items-center justify-between text-xs font-medium text-slate-400">
-              <span>{c.label}</span>
-              <Icon className="h-4 w-4 text-slate-500 transition group-hover:text-cyan-300" aria-hidden="true" />
-            </div>
-            <div className={`mt-2 text-2xl font-semibold tabular ${c.tone}`}>{c.value}</div>
-            <div className="mt-0.5 text-[11px] text-slate-400">{c.sub}</div>
-          </button>
-        );
-      })}
+    <section
+      aria-label="Monitoring metrics"
+      className="sentinel-card grid grid-cols-2 overflow-hidden sm:grid-cols-4 lg:grid-cols-5"
+    >
+      {cards.map(({ id, name, value, icon: Icon, tone }) => (
+        <button
+          key={id}
+          type="button"
+          onClick={() => onJump(id)}
+          className="group relative flex items-center gap-2 border-navy-700 p-3 text-left hover:bg-navy-850 focus-visible:!outline-offset-[-3px] max-sm:first:border-b max-sm:[&:nth-child(2)]:border-b odd:border-r sm:border-r sm:py-4 xl:gap-4 xl:px-5"
+        >
+          <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-[10px] xl:h-10 xl:w-10 ${tone}`}>
+            <Icon size={19} />
+          </span>
+          <span className="flex flex-col gap-0.5">
+            <span className="text-[11px] font-medium text-slate-400 sm:text-xs xl:text-[13px]">{name}</span>
+            <span className="text-[22px] font-semibold leading-tight tracking-tight text-white sm:text-2xl">
+              {value.toLocaleString()}
+            </span>
+          </span>
+          <ArrowUpRight
+            size={15}
+            className="absolute right-3 top-3 hidden text-slate-500 group-hover:text-cyan-300 xl:block"
+          />
+        </button>
+      ))}
+      <div className="hidden items-center gap-3 p-3 lg:flex xl:gap-4 xl:px-5">
+        <span
+          className={`grid h-10 w-10 place-items-center rounded-[10px] ${battery != null && battery < 20 ? "bg-amber-400/10 text-amber-300" : "bg-emerald-400/10 text-emerald-300"}`}
+        >
+          <Battery size={21} />
+        </span>
+        <div>
+          <div className="text-[13px] font-medium text-slate-400">Drone battery</div>
+          <div className="flex flex-wrap items-baseline gap-2">
+            <span className="text-2xl font-semibold leading-tight tracking-tight text-white">
+              {battery == null ? "—" : `${+battery.toFixed(1)}%`}
+            </span>
+            <span className={`text-[11px] ${tel?.quality === "stale" ? "text-amber-300" : "text-slate-400"}`}>
+              {tel ? `${tel.quality} · ${Math.round((tel.age_ms ?? 0) / 1000)}s` : "No sample"}
+            </span>
+          </div>
+        </div>
+      </div>
     </section>
   );
 }

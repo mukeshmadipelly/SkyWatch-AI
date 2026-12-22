@@ -1,9 +1,45 @@
-import { Activity, Bot, FastForward, Pause, Play, Radio, RotateCcw, ShieldCheck, StepForward } from "lucide-react";
-import type { RunListItem, RunSnapshot } from "../types";
+import { useState } from "react";
+import {
+  AlertTriangle,
+  Bell,
+  CalendarCheck,
+  ChevronDown,
+  Database,
+  FastForward,
+  FileText,
+  FlaskConical,
+  LayoutDashboard,
+  Menu,
+  Pause,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  Sparkles,
+  StepForward,
+  X,
+} from "lucide-react";
+import type { RunListItem, RunSnapshot, ScenarioTemplate } from "../types";
+
+const views = [
+  ["monitor", "Monitor", LayoutDashboard],
+  ["incidents", "Incidents", AlertTriangle],
+  ["evidence", "Evidence", Database],
+  ["visits", "Visits & policies", CalendarCheck],
+  ["reports", "Reports", FileText],
+  ["lab", "Scenario lab", FlaskConical],
+  ["analyst", "AI analyst", Sparkles],
+] as const;
+export type TabId = (typeof views)[number][0];
 
 interface Props {
-  snapshot: RunSnapshot | null;
+  snapshot: RunSnapshot;
   runs: RunListItem[];
+  templates: ScenarioTemplate[];
+  tab: TabId;
+  onNavigate: (tab: TabId) => void;
+  unread: number;
+  outboxOpen: boolean;
+  onOutbox: () => void;
   sseConnected: boolean;
   busy: boolean;
   onSelectRun: (runId: string) => void;
@@ -16,8 +52,14 @@ interface Props {
 }
 
 export function Header({
-  snapshot,
+  snapshot: run,
   runs,
+  templates,
+  tab,
+  onNavigate,
+  unread,
+  outboxOpen,
+  onOutbox,
   sseConnected,
   busy,
   onSelectRun,
@@ -28,136 +70,173 @@ export function Header({
   onSpeed,
   onOpenAnalyst,
 }: Props) {
-  const statusColors: Record<string, string> = {
-    ready: "border-slate-500/40 bg-slate-500/15 text-slate-200",
-    running: "border-emerald-400/50 bg-emerald-500/15 text-emerald-300",
-    paused: "border-amber-400/50 bg-amber-500/15 text-amber-200",
-    completed: "border-cyan-400/50 bg-cyan-500/15 text-cyan-200",
-    failed: "border-rose-500/50 bg-rose-500/15 text-rose-200",
-  };
+  const [menu, setMenu] = useState(false);
+  const running = run.status === "running";
+  const done = run.status === "completed";
+  const failed = run.status === "failed";
+  const PlayIcon = running ? Pause : done ? RotateCcw : Play;
+  const template = (id: string) => templates.find((t) => t.template_id === id);
+  const recorded = template(run.template_id)?.mode === "recorded" || run.mode === "recorded";
+  const title = tab === "monitor" ? "Atlas Logistics Hub" : views.find((v) => v[0] === tab)?.[1];
 
   return (
-    <header className="sticky top-0 z-30 border-b border-navy-700/80 bg-navy-950/95 backdrop-blur">
-      <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-3 px-4 py-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-cyan-400/40 bg-cyan-500/10 text-cyan-300">
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-base font-semibold tracking-tight text-slate-50">SkyeWatch</h1>
-              <span className="rounded border border-navy-600 bg-navy-800 px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-cyan-300">
-                {snapshot?.mode === "recorded" ? "Recorded replay" : "Simulation"}
-              </span>
-              {snapshot && (
-                <span
-                  className={`rounded border px-1.5 py-0.5 text-[11px] font-medium capitalize ${statusColors[snapshot.status] || statusColors.ready}`}
-                >
-                  {snapshot.status}
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-slate-400">
-              Atlas Logistics Hub ({snapshot?.drone_id || "DRONE-01"}) ·{" "}
-              <span className="tabular font-mono text-slate-300">
-                {snapshot?.committed_at_local || "Ready (no frames committed)"}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="sr-only" htmlFor="run-selector">Active run</label>
-          <select
-            id="run-selector"
-            value={snapshot?.run_id || ""}
-            onChange={(e) => onSelectRun(e.target.value)}
-            className="rounded-lg border border-navy-600 bg-navy-900 px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-400 focus:outline-none"
+    <header>
+      <div className="border-b border-navy-700 bg-[#0d1521]">
+        <div className="shell flex flex-wrap items-center gap-x-3 xl:gap-x-7">
+          <button
+            type="button"
+            onClick={() => onNavigate("monitor")}
+            className="flex h-16 items-center gap-2 text-[19px] font-bold tracking-[-.045em] text-white"
           >
-            {runs.map((r) => (
-              <option key={r.run_id} value={r.run_id}>
-                {r.template_id} · {r.cursor}/{r.total_batches} ({r.status})
-              </option>
+            <ShieldCheck className="h-8 w-8 text-cyan-300" />
+            SkyeWatch
+          </button>
+          <nav
+            aria-label="Console views"
+            className={`order-last w-full grid-cols-2 gap-1 pb-3 lg:order-none lg:flex lg:h-16 lg:w-auto lg:pb-0 ${menu ? "grid" : "hidden"}`}
+          >
+            {views.map(([id, label, Icon]) => (
+              <button
+                key={id}
+                type="button"
+                aria-current={tab === id ? "page" : undefined}
+                onClick={() => {
+                  onNavigate(id);
+                  setMenu(false);
+                }}
+                className={`flex items-center gap-2 border-b-2 px-3 py-2 text-[13px] font-medium lg:px-2 xl:px-3 ${tab === id ? "border-cyan-300 bg-cyan-400/5 text-cyan-300" : "border-transparent text-slate-400 hover:bg-navy-850 hover:text-white"}`}
+              >
+                <Icon size={16} className="lg:hidden xl:block" />
+                {label}
+                {id === "incidents" && run.counts.new_reviews > 0 && (
+                  <span className="rounded bg-amber-400/15 px-1.5 text-[11px] text-amber-200">
+                    {run.counts.new_reviews}
+                  </span>
+                )}
+              </button>
             ))}
-          </select>
-
-          {snapshot?.status === "running" ? (
-            <button type="button" onClick={onPause} disabled={busy} className="sentinel-btn-primary">
-              <Pause className="h-3.5 w-3.5" aria-hidden="true" />
-              Pause
-            </button>
-          ) : snapshot?.status === "completed" ? (
-            <button type="button" onClick={onReplay} disabled={busy} className="sentinel-btn-primary" title="Create a fresh run of this scenario and start from 0">
-              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-              Replay
-            </button>
-          ) : (
+          </nav>
+          <div className="ml-auto flex items-center gap-1 sm:gap-3">
+            <span
+              className={`hidden items-center gap-2 text-xs sm:flex lg:hidden min-[1370px]:flex ${sseConnected ? "text-slate-300" : "text-amber-300"}`}
+            >
+              <span
+                className={`h-2 w-2 rounded-full ${sseConnected ? "bg-emerald-400 shadow-[0_0_9px_#34d39965]" : "bg-amber-300"}`}
+              />
+              {sseConnected ? "Connected" : "Reconnecting"}
+            </span>
             <button
               type="button"
-              onClick={onPlay}
-              disabled={busy || !snapshot}
-              className="sentinel-btn-primary"
+              onClick={onOutbox}
+              aria-expanded={outboxOpen}
+              aria-label={`Alerts outbox, ${unread} unread`}
+              title="Simulated alert outbox"
+              className="icon-button"
             >
-              <Play className="h-3.5 w-3.5" aria-hidden="true" />
-              {snapshot?.cursor ? "Resume" : "Play"}
+              <Bell size={19} />
+              {unread > 0 && (
+                <span className="absolute -right-1 top-0 rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white">
+                  {unread}
+                </span>
+              )}
             </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => onStep(1)}
-            disabled={busy || !snapshot || snapshot.status === "completed" || snapshot.status === "running"}
-            className="sentinel-btn"
-            title="Advance 1 second"
-          >
-            <StepForward className="h-3.5 w-3.5" aria-hidden="true" />
-            +1s
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onStep(Math.max(1, (snapshot?.total_batches || 1) - (snapshot?.cursor || 0)))}
-            disabled={busy || !snapshot || snapshot.status === "completed" || snapshot.status === "running"}
-            className="sentinel-btn"
-            title="Process remaining scenario"
-          >
-            <FastForward className="h-3.5 w-3.5" aria-hidden="true" />
-            Run all
-          </button>
-
-          <div className="flex items-center rounded-lg border border-navy-600 bg-navy-900 p-0.5" role="group" aria-label="Playback speed">
-            {([1, 10, 30] as const).map((spd) => (
+            <button
+              type="button"
+              onClick={onOpenAnalyst}
+              className="sentinel-btn border-cyan-400/25 bg-cyan-400/[.07] text-cyan-200"
+              aria-label="Ask analyst"
+            >
+              <Sparkles size={16} />
+              <span className="hidden sm:inline">Ask analyst</span>
+            </button>
+            <button
+              type="button"
+              className="icon-button lg:hidden"
+              aria-label="Toggle navigation"
+              aria-expanded={menu}
+              onClick={() => setMenu(!menu)}
+            >
+              {menu ? <X size={20} /> : <Menu size={20} />}
+            </button>
+          </div>
+        </div>
+      </div>
+      <div className="shell flex flex-wrap items-center justify-between gap-4 py-5 md:py-6">
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-[22px] font-semibold tracking-[-.04em] text-white md:text-[26px]">{title}</h1>
+            <span className="rounded-md border border-cyan-400/20 bg-cyan-400/[.07] px-2 py-1 text-[11px] font-medium text-cyan-200">
+              {recorded ? "Recorded replay" : "Simulation"}
+            </span>
+          </div>
+          <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-slate-400">
+            <span className="font-mono">{tab === "monitor" ? run.site_id : "Atlas Logistics Hub"}</span> ·{" "}
+            <span className="font-mono">{run.drone_id}</span> ·{" "}
+            {run.committed_at_local || run.local_date + " IST"}
+            {!sseConnected && <span className="text-amber-300">Reconnecting</span>}
+          </p>
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 xl:w-auto">
+          <label className="relative w-full sm:w-60">
+            <select
+              aria-label="Active run"
+              value={run.run_id}
+              disabled={busy}
+              onChange={(e) => onSelectRun(e.target.value)}
+              className="field cursor-pointer appearance-none truncate bg-navy-900 pr-9"
+            >
+              {runs.map((r) => (
+                <option key={r.run_id} value={r.run_id}>
+                  {template(r.template_id)?.name || r.template_id}
+                  {runs.length > 1 ? ` · ${r.status} · ${r.run_id.slice(-5)}` : ""}
+                </option>
+              ))}
+            </select>
+            <ChevronDown className="pointer-events-none absolute right-3 top-3 text-slate-400" size={16} />
+          </label>
+          <div className="segments order-last sm:order-none" role="group" aria-label="Playback speed">
+            {([1, 10, 30] as const).map((s) => (
               <button
-                key={spd}
                 type="button"
-                onClick={() => onSpeed(spd)}
-                className={`rounded-md px-2 py-1 text-xs font-medium tabular transition ${
-                  snapshot?.speed === spd
-                    ? "bg-cyan-500/25 text-cyan-200"
-                    : "text-slate-400 hover:text-slate-200"
-                }`}
+                key={s}
+                aria-pressed={run.speed === s}
+                disabled={busy || done || failed}
+                onClick={() => onSpeed(s)}
               >
-                {spd}x
+                {s}×
               </button>
             ))}
           </div>
-
-          <span
-            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs ${
-              sseConnected
-                ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
-                : "border-amber-500/30 bg-amber-500/10 text-amber-300"
-            }`}
-            title={sseConnected ? "Live SSE update channel connected" : "Reconnecting (polling fallback)"}
-          >
-            {sseConnected ? <Radio className="h-3 w-3" aria-hidden="true" /> : <Activity className="h-3 w-3" aria-hidden="true" />}
-            {sseConnected ? "SSE Live" : "Syncing"}
-          </span>
-
-          <button type="button" onClick={onOpenAnalyst} className="sentinel-btn border-cyan-500/50 text-cyan-200">
-            <Bot className="h-3.5 w-3.5" aria-hidden="true" />
-            Ask analyst
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              className="sentinel-btn h-10 px-2.5"
+              title="Advance one sample"
+              aria-label="Advance one sample"
+              disabled={busy || running || done || failed}
+              onClick={() => onStep(1)}
+            >
+              <StepForward size={16} />
+            </button>
+            <button
+              type="button"
+              className="sentinel-btn h-10"
+              disabled={busy || running || done || failed}
+              onClick={() => onStep(run.total_batches - run.cursor)}
+            >
+              <FastForward size={15} />
+              Run all
+            </button>
+            <button
+              type="button"
+              className="sentinel-btn-primary h-10 min-w-[98px]"
+              disabled={busy || failed}
+              onClick={running ? onPause : done ? onReplay : onPlay}
+            >
+              <PlayIcon size={15} fill={done ? "none" : "currentColor"} />
+              {busy ? "Working…" : running ? "Pause" : done ? "Replay" : run.cursor ? "Resume" : "Play"}
+            </button>
+          </div>
         </div>
       </div>
     </header>

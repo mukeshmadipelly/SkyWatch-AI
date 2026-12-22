@@ -173,6 +173,8 @@ class QueryService:
         telemetry_quality: str | None = None,
         tag: str | None = None,
         q: str | None = None,
+        from_ms: int | None = None,
+        to_ms: int | None = None,
         limit: int = 25,
         offset: int = 0,
     ) -> dict[str, Any]:
@@ -180,6 +182,12 @@ class QueryService:
         where = ["f.run_id = ?"]
         params: list[Any] = [run_id]
 
+        if from_ms is not None:
+            where.append("f.at_ms >= ?")
+            params.append(from_ms)
+        if to_ms is not None:
+            where.append("f.at_ms <= ?")
+            params.append(to_ms)
         if telemetry_quality:
             where.append("f.telemetry_quality = ?")
             params.append(telemetry_quality)
@@ -189,7 +197,9 @@ class QueryService:
 
         # Use EXISTS for same-detection filtering per section 8.1
         det_conds: list[str] = ["d.run_id = f.run_id", "d.frame_id = f.frame_id"]
-        if object_type:
+        if object_type == "vehicle":
+            det_conds.append("d.object_type IN ('truck', 'car', 'motorcycle')")
+        elif object_type:
             det_conds.append("d.object_type = ?")
             params.append(object_type)
         if color:
@@ -406,6 +416,8 @@ class QueryService:
         run_id: str,
         *,
         kind: str | None = None,
+        from_ms: int | None = None,
+        to_ms: int | None = None,
         category: str | None = None,
         object_type: str | None = None,
         color: str | None = None,
@@ -416,10 +428,20 @@ class QueryService:
         limit = max(1, min(100, limit))
         where = ["e.run_id = ?"]
         params: list[Any] = [run_id]
-        if kind:
+        if from_ms is not None:
+            where.append("e.triggered_at_ms >= ?")
+            params.append(from_ms)
+        if to_ms is not None:
+            where.append("e.triggered_at_ms <= ?")
+            params.append(to_ms)
+        if kind == "tracked_sighting":
+            where.append("e.kind = 'sighting' AND e.track_id IS NOT NULL")
+        elif kind:
             where.append("e.kind = ?")
             params.append(kind)
-        if object_type:
+        if object_type == "vehicle":
+            where.append("e.object_type IN ('truck', 'car', 'motorcycle')")
+        elif object_type:
             where.append("e.object_type = ?")
             params.append(object_type)
         if color:
@@ -578,6 +600,19 @@ class QueryService:
                             "telemetry_quality": fr["telemetry_quality"],
                             "telemetry_age_ms": fr["telemetry_age_ms"],
                         }
+                elif er["target_type"] == "event":
+                    event = conn.execute(
+                        "SELECT summary FROM events WHERE run_id = ? AND event_id = ?",
+                        (run_id, er["target_id"]),
+                    ).fetchone()
+                    if event:
+                        refs = conn.execute(
+                            """SELECT target_id FROM event_evidence
+                               WHERE run_id = ? AND event_id = ? AND target_type = 'frame'
+                               ORDER BY at_ms, id""",
+                            (run_id, er["target_id"]),
+                        )
+                        detail = {"summary": event["summary"], "frame_ids": [r["target_id"] for r in refs]}
                 elif er["target_type"] == "telemetry":
                     tr = conn.execute(
                         "SELECT * FROM telemetry WHERE run_id = ? AND telemetry_id = ?", (run_id, er["target_id"])

@@ -1,4 +1,5 @@
 import { CheckCircle2, Clock, FileWarning, ShieldAlert, X } from "lucide-react";
+import { Modal } from "./Modal";
 import type { IncidentBundle } from "../types";
 
 interface Props {
@@ -20,19 +21,19 @@ export function IncidentDrawer({
   onAcknowledge,
   onOpenFrame,
 }: Props) {
-  if (!bundle && !loading) return null;
+  if (!bundle && !loading && !error) return null;
 
   const inc = bundle?.incident;
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-black/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Incident evidence">
+    <Modal label="Incident evidence" onClose={onClose} drawer>
       <div className="flex h-full w-full max-w-xl flex-col border-l border-navy-600 bg-navy-950 shadow-2xl">
         <div className="flex items-center justify-between border-b border-navy-700 px-5 py-4">
           <div className="flex items-center gap-2">
             <ShieldAlert className="h-5 w-5 text-cyan-300" aria-hidden="true" />
             <div>
               <h2 className="text-sm font-semibold text-slate-50">
-                {inc ? `${inc.rule_id} · ${inc.title}` : "Loading evidence…"}
+                {inc ? `${inc.rule_id} · ${inc.title}` : error ? "Evidence unavailable" : "Loading evidence…"}
               </h2>
               {inc && (
                 <p className="font-mono text-[11px] text-slate-400">
@@ -136,6 +137,16 @@ export function IncidentDrawer({
                           </div>
                         </div>
                       )}
+                      {ev.target_type === "event" && (
+                        <div className="mt-2 space-y-2">
+                          <p>{String(ev.detail.summary || "")}</p>
+                          <div className="flex flex-wrap gap-2">
+                            {Array.isArray(ev.detail.frame_ids) && ev.detail.frame_ids.map(id=>
+                              <button key={id} className="link" onClick={()=>onOpenFrame(id)}>Inspect {id}</button>
+                            )}
+                          </div>
+                        </div>
+                      )}
                       {ev.target_type === "telemetry" && (
                         <p className="mt-1 text-slate-300 tabular">
                           Battery {String(ev.detail.battery_pct ?? "—")}% · Alt {String(ev.detail.altitude_m ?? "—")} m ·
@@ -197,6 +208,6 @@ export function IncidentDrawer({
           </div>
         )}
       </div>
-    </div>
+    </Modal>
   );
 }

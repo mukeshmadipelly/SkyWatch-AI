@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Bot, Send, Sparkles, X } from "lucide-react";
 import { askQuestion, requestSummary } from "../api";
+import { Modal } from "./Modal";
 import type { AnalystAnswer } from "../types";
 
 interface Props {
@@ -82,7 +83,7 @@ export function AnalystPanel({
         <div className="flex items-center gap-2">
           <Bot className="h-5 w-5 text-cyan-300" aria-hidden="true" />
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-semibold text-slate-100">Grounded Security Analyst</h2>
               <span
                 className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${
@@ -94,7 +95,7 @@ export function AnalystPanel({
                 {analystMode === "ai" ? `AI · ${analystModel || "live"}` : "Template mode"}
               </span>
             </div>
-            <p className="text-[11px] text-slate-400">Read-only · Cited against committed SQLite records</p>
+            <p className="text-[11px] text-slate-400">Read-only · Answers use evidence from the selected run</p>
           </div>
         </div>
         {isDrawer && onClose && (
@@ -116,6 +117,10 @@ export function AnalystPanel({
               </button>
             </div>
             <p className="text-slate-100 leading-snug">{summary.summary}</p>
+            <div className="flex flex-wrap gap-2">
+              {summary.citations.map(c=><button className="link" key={c.id} onClick={()=>c.type==="incident" ? onOpenIncident(c.id) : onOpenFrame(c.id)}>{c.label}</button>)}
+            </div>
+            {summary.as_of && <p className="text-slate-400">Through {new Date(summary.as_of).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"})} IST</p>}
           </div>
         ) : (
           <>
@@ -147,7 +152,7 @@ export function AnalystPanel({
       <div className="flex-1 space-y-3 overflow-y-auto pr-1">
         {messages.length === 0 && (
           <div className="rounded-lg border border-dashed border-navy-700 p-4 text-center text-xs text-slate-400">
-            Ask a follow-up question about this run. Every factual answer links directly to frames or incidents.
+            Choose a question above or ask about a specific object, visit or incident.
           </div>
         )}
         {messages.map((m) => (
@@ -217,7 +222,7 @@ export function AnalystPanel({
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
           placeholder="Ask about frames, entries, alerts, or visits…"
-          maxLength={500}
+          aria-label="Question about this run" maxLength={500}
           className="flex-1 rounded-lg border border-navy-600 bg-navy-900 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
         />
         <button type="submit" disabled={loading || !question.trim()} className="sentinel-btn-primary">
@@ -228,15 +233,15 @@ export function AnalystPanel({
     </div>
   );
 
-  if (isDrawer) {
+  if (isDrawer && onClose) {
     return (
-      <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Ask analyst">
-        <div className="h-full w-full max-w-lg border-l border-navy-600 bg-navy-950 p-4 shadow-2xl">
+      <Modal label="Ask analyst" onClose={onClose} drawer>
+        <div className="h-full w-full overflow-y-auto border-l border-navy-600 bg-navy-950 p-4 shadow-2xl">
           {content}
         </div>
-      </div>
+      </Modal>
     );
   }
 
-  return <div className="sentinel-card min-h-[540px] p-4">{content}</div>;
+  return <div className="sentinel-card mx-auto h-[max(560px,68dvh)] max-w-4xl p-4 sm:p-6">{content}</div>;
 }

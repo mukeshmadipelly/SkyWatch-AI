@@ -25,7 +25,7 @@ from .models import (
     VisitRecord,
 )
 from .context import DerivedEvent
-from .policy import PolicyOutput
+from .policy import ActiveIncident, PolicyOutput
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS sessions (
@@ -714,6 +714,23 @@ class Storage:
                         ),
                     )
 
+            def notify(inc: ActiveIncident, change_id: str) -> None:
+                channels = ["dashboard_toast"]
+                if inc.current_severity in ("high", "critical"):
+                    channels.append("simulated_email")
+                if inc.current_severity == "critical":
+                    channels.append("simulated_sms")
+                for channel in channels:
+                    conn.execute(
+                        """
+                        INSERT OR IGNORE INTO notifications(
+                            run_id, incident_id, change_id, channel, severity, title, message, created_at_ms
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        """,
+                        (run_id, inc.incident_id, change_id, channel, inc.current_severity,
+                         f"{inc.rule_id} · {inc.title}", f"{inc.reason} Action: {inc.recommendation}", now),
+                    )
+
             for inc, chg, _ev in policy_out.opened_incidents:
                 conn.execute(
                     """
@@ -747,26 +764,7 @@ class Storage:
                         chg["change_kind"], chg["reason"], chg["severity"], chg["actor"], chg.get("measured_value"),
                     ),
                 )
-                # Queue simulated alert notifications (dashboard toast always; simulated email for high/critical; simulated SMS for critical)
-                channels = ["dashboard_toast"]
-                if inc.current_severity in ("high", "critical"):
-                    channels.append("simulated_email")
-                if inc.current_severity == "critical":
-                    channels.append("simulated_sms")
-                for ch in channels:
-                    conn.execute(
-                        """
-                        INSERT OR IGNORE INTO notifications(
-                            run_id, incident_id, change_id, channel, severity, title, message, created_at_ms
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-                        """,
-                        (
-                            run_id, inc.incident_id, chg["change_id"], ch, inc.current_severity,
-                            f"{inc.rule_id} · {inc.title}",
-                            f"{inc.reason} Action: {inc.recommendation}",
-                            now,
-                        ),
-                    )
+                notify(inc, chg["change_id"])
 
             for inc, chg, extra_ev in policy_out.updated_incidents:
                 conn.execute(
@@ -804,6 +802,8 @@ class Storage:
                         ),
                     )
                 if chg is not None:
+                    if chg["change_kind"] == "escalated":
+                        notify(inc, chg["change_id"])
                     conn.execute(
                         """
                         INSERT INTO incident_changes(
@@ -851,7 +851,7 @@ class Storage:
                     "message": "A newer alert escalation occurred; refresh before acknowledging.",
                     "latest_alert_change_id": inc["latest_alert_change_id"],
                 }
-            run_row = conn.execute("SELECT revision FROM runs WHERE run_id = ?", (run_id,)).fetchone()
+            run_row = conn.execute("SELECT revision, checkpoint_json FROM runs WHERE run_id = ?", (run_id,)).fetchone()
             new_rev = run_row["revision"] + 1
             if inc["review_state"] == "acknowledged":
                 return "ok", run_row["revision"], {"incident_id": incident_id, "review_state": "acknowledged", "already": True}
@@ -872,7 +872,12 @@ class Storage:
                     "acknowledged", "Operator acknowledged alert.", inc["current_severity"], session_id[:12], None,
                 ),
             )
-            conn.execute("UPDATE runs SET revision = ? WHERE run_id = ?", (new_rev, run_id))
+            checkpoint = json.loads(run_row["checkpoint_json"])
+            for active in checkpoint["pstate"]["active_incidents"].values():
+                if active["incident_id"] == incident_id:
+                    active.update(review_state="acknowledged", latest_change_id=chg_id)
+            conn.execute("UPDATE runs SET revision = ?, checkpoint_json = ? WHERE run_id = ?",
+                         (new_rev, json.dumps(checkpoint), run_id))
             conn.execute(
                 "INSERT INTO audit(ts_ms, session_id, run_id, revision, action, outcome) VALUES (?, ?, ?, ?, ?, ?)",
                 (now, session_id, run_id, new_rev, f"ack:{incident_id}", "ok"),

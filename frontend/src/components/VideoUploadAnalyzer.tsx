@@ -80,6 +80,8 @@ export function VideoUploadAnalyzer() {
     if (!file) return;
     setError(null);
     setResult(null);
+    setFrames([]);
+    setFilename("");
     if (file.size > MAX_FILE_BYTES) {
       setError("Video exceeds 50 MB limit. Choose a shorter clip.");
       return;
@@ -117,22 +119,22 @@ export function VideoUploadAnalyzer() {
         <div className="flex items-center gap-2">
           <UploadCloud className="h-5 w-5 text-cyan-300" aria-hidden="true" />
           <div>
-            <h2 className="text-sm font-semibold text-slate-50">Try Your Own Video (Client-Side Snapshot)</h2>
-            <p className="text-xs text-slate-400">
-              Samples 4 keyframes in your browser — the video file is <strong>never stored on the server</strong>.
+            <h2 className="text-sm font-semibold text-slate-50">Analyze a video sample</h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              Selecting a file previews stills locally. Analyze frames sends the samples, filename and question to the server and may share them with the configured AI provider. Use only footage you have permission to share.
             </p>
           </div>
         </div>
         <span className="rounded border border-navy-600 bg-navy-800 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-300">
-          Vision snapshot · not continuous tracking
+          Up to 4 stills · 50 MB max
         </span>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <label className="sentinel-btn cursor-pointer">
+        <label className="sentinel-btn max-w-full cursor-pointer focus-within:ring-2 focus-within:ring-cyan-300">
           <UploadCloud className="h-4 w-4 text-cyan-300" aria-hidden="true" />
-          <span>{filename ? `Change video (${filename})` : "Choose MP4 / WebM"}</span>
-          <input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleFileChange} className="sr-only" />
+          <span className="truncate">{filename ? `Change video (${filename})` : "Choose MP4 / WebM"}</span>
+          <input disabled={sampling || analyzing} type="file" accept="video/mp4,video/webm,video/quicktime" onChange={handleFileChange} className="sr-only" />
         </label>
         {sampling && <span className="text-xs text-cyan-300">Sampling keyframes in browser…</span>}
       </div>
@@ -154,7 +156,7 @@ export function VideoUploadAnalyzer() {
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               maxLength={300}
-              placeholder="Ask about the sampled frames…"
+              aria-label="Question about video samples" placeholder="Ask about the sampled frames…"
               className="flex-1 rounded-lg border border-navy-600 bg-navy-950 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus:border-cyan-400 focus:outline-none"
             />
             <button type="button" onClick={handleAnalyze} disabled={analyzing} className="sentinel-btn-primary">

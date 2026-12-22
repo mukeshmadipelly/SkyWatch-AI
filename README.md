@@ -26,7 +26,8 @@ A full-stack Drone Security Analyst prototype built for the **Atlas Logistics Hu
   - Works offline in deterministic `template` mode or live in `ai` mode via any OpenAI-compatible endpoint (default: `https://api.experientiallabs.ai/v1`, model `gpt-6-luna`) or optional `GEMINI_API_KEY`.
   - Input guard blocks prompt injections, secret/env extraction, SQL injection, cross-session probes, and write attempts before touching the DB or LLM. Output redaction strips key-like tokens.
 - **Single-Origin Operator Console**
-  - Dark-navy React/TypeScript/Tailwind UI served by FastAPI with SSE live updates, interactive Z01–Z09 schematic site map, Evidence Drawer with conflict-safe acknowledgement (`409` on stale escalation), keyboard accessibility, and clean hidden scrollbars.
+  - Dark-navy React/TypeScript/Tailwind console served by FastAPI. Select a zone on the Z01–Z09 schematic or in the zone list to inspect its records. Review incident evidence in a keyboard-accessible drawer with conflict-safe acknowledgement (`409` on stale escalation).
+  - Explore Frames, Events, Entries and Tracks, page through matches, and filter by site time (IST). An active incident and an unreviewed alert are separate states.
 
 ---
 
@@ -108,7 +109,15 @@ $env:PYTHONPATH="backend"; python -m pytest backend/tests/test_sentinel.py -v
 PYTHONPATH=backend pytest backend/tests/test_sentinel.py -v
 ```
 
-Currently **12/12 tests pass**, covering phrase normalization, telemetry joining, all 17 policy rules, continuity breaks, recorded MP4 HTTP `206` Range streaming, 7-day reports, adversarial prompt-injection/leakage defenses, CSRF enforcement (`403`), SQL injection parameterization, path traversal rejection, and cross-session isolation (`404`).
+The 17 tests include telemetry joining, short gaps, alerts and escalation, review persistence, historical search, retry after a failed write, recorded media, reports and session isolation. The suite clears model credentials for each test.
+
+Run the six synthetic report comparisons with `PYTHONPATH` set to `backend` as above.
+
+```bash
+python backend/scripts/compare_patrols.py
+```
+
+This uses an isolated temporary SQLite database. It prints paired results for continuous versus interrupted gate dwell, a visit with and without check-in, and repeat entries by the same versus different verified assets.
 
 ---
 
@@ -151,7 +160,8 @@ This repository includes a ready-to-use `Dockerfile`, `.dockerignore`, and `rend
 
 ## Known Limitations & Disclosures
 
-- **Offline-preprocessed video:** Recorded MP4 replay uses precomputed manifests and is labeled `Recorded replay · offline-preprocessed` in the UI — it is not live server-side GPU inference.
+- **Offline-preprocessed video** uses sampled manifests. The index contains one row per accepted sample. Independent video preview hides overlays away from the selected sample.
+- **Image sharing** is limited to the two synthetic bundled clips for automatic analyst requests. Real replay thumbnails stay available for operator review. The separate upload analyzer sends user-selected samples to the server and may send them to the configured provider. Use only approved media. The public upload route remains outside the frozen architecture's scope.
 - **Simulated delivery & telemetry:** Alert email/SMS channels are queued in the in-app **Alerts outbox** (no external emails/SMS sent). Telemetry in recorded demos is simulated alongside the clip.
 - **Free-tier ephemeral storage:** On Render's free plan, SQLite guest run history resets on container restart/redeploy. Bundled MP4 assets and manifests remain intact inside the image.
 - **No real-world intervention:** Prototype excludes drone flight control, real emergency dispatch, facial recognition, license-plate identification, and multi-tenant RBAC authentication.

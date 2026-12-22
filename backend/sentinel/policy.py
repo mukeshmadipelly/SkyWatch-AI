@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
-from .context import ContextState, CrossingRecord, DerivedEvent, TrackState
+from .context import ContextState, CrossingRecord, DerivedEvent, TrackState, break_visual_continuity
 from .models import (
     BATTERY_CRITICAL_PCT,
     BATTERY_MEDIUM_PCT,
@@ -411,6 +411,11 @@ def evaluate_frame_policy(
             ]
             # S03: Repeat vehicle entry >= 3 in 2h for verified asset
             if c.subject_ref and c.prior_entry_count_in_window < 3 <= c.new_entry_count_in_window:
+                prior_entries = [
+                    {"role": "prior", "target_type": "event", "target_id": entry["event_id"], "at_ms": entry["at_ms"]}
+                    for entry in ctx.recent_entries_by_subject[c.subject_ref]
+                    if entry["event_id"] in c.recent_entry_event_ids[:-1]
+                ]
                 _open_incident(
                     ctx, pstate, out,
                     rule_id="S03",
@@ -418,7 +423,7 @@ def evaluate_frame_policy(
                     zone=c.zone, track_id=c.track_id, subject_ref=c.subject_ref,
                     started_at_ms=c.at_ms, triggered_at_ms=c.at_ms,
                     reason=f"Verified vehicle {c.subject_ref} ({c.detection.source_phrase}) reached {c.new_entry_count_in_window} entries within 2 hours.",
-                    evidence=cross_ev,
+                    evidence=prior_entries + cross_ev,
                     measured_value=float(c.new_entry_count_in_window),
                     point_event=True,
                     object_type=c.detection.object_type.value,
@@ -492,7 +497,7 @@ def evaluate_frame_policy(
 
         # S10: Perimeter wall / fence jump
         if det.object_type == ObjectType.person and (
-            det.motion == Motion.climbing or any(k in det.source_phrase.lower() for k in ("jump", "climb", "wall", "fence"))
+            det.motion == Motion.climbing or any(k in det.source_phrase.lower() for k in ("jump", "climb"))
         ):
             _open_incident(
                 ctx, pstate, out,
@@ -705,10 +710,10 @@ def evaluate_health_tick(
     # Telemetry freshness reference: latest arrival in this window or window start
     t_ref = ctx.last_telemetry_at_ms if (ctx.last_telemetry_at_ms is not None and ctx.last_telemetry_at_ms >= ctx.window_start_ms) else ctx.window_start_ms
     t_elapsed = at_ms - t_ref
-    if t_elapsed > TELEMETRY_OUTAGE_MS:
+    if ctx.last_telemetry_at_ms is None or t_elapsed >= 1000:
         if ctx.active_telemetry_gap_id is None:
             ctx.active_telemetry_gap_id = ctx.next_gap_id()
-            ctx.active_telemetry_gap_start_ms = t_ref + 1000
+            ctx.active_telemetry_gap_start_ms = ctx.window_start_ms if ctx.last_telemetry_at_ms is None else t_ref + 1000
         gap_rec = {
             "gap_id": ctx.active_telemetry_gap_id,
             "segment_id": ctx.active_segment_id,
@@ -717,9 +722,10 @@ def evaluate_health_tick(
             "end_at_ms": None,
             "cause": "feed_loss",
             "last_valid_id": ctx.last_telemetry_id,
-            "trigger_tick_ms": at_ms,
+            "trigger_tick_ms": at_ms if t_elapsed > TELEMETRY_OUTAGE_MS else None,
         }
         gaps_to_upsert.append(gap_rec)
+    if t_elapsed > TELEMETRY_OUTAGE_MS:
         ev_list: list[dict[str, Any]] = [{"role": "trigger", "target_type": "gap", "target_id": ctx.active_telemetry_gap_id, "at_ms": at_ms}]
         if ctx.last_telemetry_id:
             ev_list.append({"role": "prior", "target_type": "telemetry", "target_id": ctx.last_telemetry_id, "at_ms": ctx.last_telemetry_at_ms or t_ref})
@@ -736,10 +742,11 @@ def evaluate_health_tick(
     # Video freshness reference: latest frame in this window or window start
     v_ref = ctx.last_frame_at_ms if (ctx.last_frame_at_ms is not None and ctx.last_frame_at_ms >= ctx.window_start_ms) else ctx.window_start_ms
     v_elapsed = at_ms - v_ref
-    if v_elapsed > VIDEO_OUTAGE_MS:
+    if ctx.last_frame_at_ms is None or v_elapsed >= 1000:
         if ctx.active_video_gap_id is None:
+            break_visual_continuity(ctx)
             ctx.active_video_gap_id = ctx.next_gap_id()
-            ctx.active_video_gap_start_ms = v_ref + 1000
+            ctx.active_video_gap_start_ms = ctx.window_start_ms if ctx.last_frame_at_ms is None else v_ref + 1000
         gap_rec = {
             "gap_id": ctx.active_video_gap_id,
             "segment_id": ctx.active_segment_id,
@@ -748,9 +755,10 @@ def evaluate_health_tick(
             "end_at_ms": None,
             "cause": "feed_loss",
             "last_valid_id": ctx.last_frame_id,
-            "trigger_tick_ms": at_ms,
+            "trigger_tick_ms": at_ms if v_elapsed > VIDEO_OUTAGE_MS else None,
         }
         gaps_to_upsert.append(gap_rec)
+    if v_elapsed > VIDEO_OUTAGE_MS:
         ev_list = [{"role": "trigger", "target_type": "gap", "target_id": ctx.active_video_gap_id, "at_ms": at_ms}]
         if ctx.last_frame_id:
             ev_list.append({"role": "prior", "target_type": "frame", "target_id": ctx.last_frame_id, "at_ms": ctx.last_frame_at_ms or v_ref})
@@ -763,10 +771,11 @@ def evaluate_health_tick(
             evidence=ev_list,
             measured_value=round(v_elapsed / 1000.0, 1),
         )
-        # Mark active visual episodes unobserved on prolonged visual loss
+    # Coverage is lost immediately, even when the outage alert is not yet due.
+    if v_elapsed >= 1000:
         for key in list(pstate.active_incidents.keys()):
             fam = key.split("::", 1)[0]
-            if fam in ("dwell_gate", "exit_lane", "dock_obstruction", "access", "emergency"):
+            if fam not in ("battery", "telemetry_outage", "video_outage"):
                 scope = key.split("::", 1)[1]
                 _close_incident(
                     pstate, out, fam, scope, at_ms,

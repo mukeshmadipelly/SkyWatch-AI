@@ -6,6 +6,7 @@ import asyncio
 import json
 import threading
 import uuid
+from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -188,6 +189,23 @@ class RunCoordinator:
             self._runs[run_id] = rt
         return rt
 
+    def acknowledge_incident(
+        self, run_id: str, session_id: str, incident_id: str, expected_change_id: str,
+    ) -> tuple[str, int, dict[str, Any]]:
+        rt = self._get_or_restore(run_id)
+        if rt is None or rt.session_id != session_id:
+            return "not_found", 0, {"message": "Run not found."}
+        with rt.lock:
+            result = self.storage.acknowledge_incident(
+                run_id=run_id, session_id=session_id, incident_id=incident_id, expected_change_id=expected_change_id,
+            )
+            if result[0] == "ok" and "change_id" in result[2]:
+                for active in rt.pstate.active_incidents.values():
+                    if active.incident_id == incident_id:
+                        active.review_state = "acknowledged"
+                        active.latest_change_id = result[2]["change_id"]
+            return result
+
     def step_once(self, run_id: str) -> bool:
         """Process the next atomic SourceBatch synchronously. Returns True if a batch was processed."""
         rt = self._get_or_restore(run_id)
@@ -197,8 +215,11 @@ class RunCoordinator:
             if rt.cursor >= len(rt.batches):
                 return False
             batch = rt.batches[rt.cursor]
-            ctx = rt.ctx
-            pstate = rt.pstate
+            # Publish in-memory changes only once their SQLite transaction commits.
+            ctx = deepcopy(rt.ctx)
+            pstate = deepcopy(rt.pstate)
+            last_sample = rt.last_telemetry_sample
+            det_seq = rt.det_seq
             out = PolicyOutput()
             ctx_events = []
             all_joined = []
@@ -214,11 +235,13 @@ class RunCoordinator:
                     ctx.active_segment_id = mk.segment_id
                     ctx.active_patrol_id = mk.patrol_id
                     ctx.window_start_ms = mk.window_start_ms or mk.at_ms
+                    ctx.last_frame_at_ms = ctx.last_frame_id = None
+                    ctx.last_telemetry_at_ms = ctx.last_telemetry_id = None
                     ctx.active_telemetry_gap_id = None
                     ctx.active_telemetry_gap_start_ms = None
                     ctx.active_video_gap_id = None
                     ctx.active_video_gap_start_ms = None
-                    rt.last_telemetry_sample = None
+                    last_sample = None
 
             # 2. Apply visit facts in source order
             for vf in batch.visit_facts:
@@ -234,7 +257,7 @@ class RunCoordinator:
                     ctx.active_telemetry_gap_start_ms = None
                 ctx.last_telemetry_at_ms = s.at_ms
                 ctx.last_telemetry_id = s.telemetry_id
-                rt.last_telemetry_sample = s
+                last_sample = s
                 evaluate_telemetry_policy(ctx, pstate, s, out)
 
             # 4. Normalize and evaluate frames in frame_no order
@@ -243,7 +266,7 @@ class RunCoordinator:
                     gaps_to_close.append((ctx.active_video_gap_id, fi.at_ms))
                     ctx.active_video_gap_id = None
                     ctx.active_video_gap_start_ms = None
-                joined, rt.det_seq = normalize_frame(run_id, fi, rt.last_telemetry_sample, rt.det_seq)
+                joined, det_seq = normalize_frame(run_id, fi, last_sample, det_seq)
                 all_joined.append(joined)
                 assessments, evs, crossings = process_frame_context(ctx, joined)
                 all_assessments.extend(assessments)
@@ -274,8 +297,8 @@ class RunCoordinator:
             ckpt = {
                 "ctx": ctx.to_dict(),
                 "pstate": pstate.to_dict(),
-                "det_seq": rt.det_seq,
-                "last_telemetry": rt.last_telemetry_sample.model_dump() if rt.last_telemetry_sample else None,
+                "det_seq": det_seq,
+                "last_telemetry": last_sample.model_dump() if last_sample else None,
             }
             new_rev = self.storage.commit_batch(
                 run_id=run_id,
@@ -294,6 +317,8 @@ class RunCoordinator:
                 gaps_to_close=gaps_to_close,
                 checkpoint_dict=ckpt,
             )
+            rt.ctx, rt.pstate = ctx, pstate
+            rt.last_telemetry_sample, rt.det_seq = last_sample, det_seq
             rt.cursor = batch.next_cursor
             rt.status = new_status
 

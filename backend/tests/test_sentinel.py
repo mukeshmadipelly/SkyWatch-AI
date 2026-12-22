@@ -16,6 +16,12 @@ from sentinel.query import QueryService
 from sentinel.storage import Storage
 
 
+@pytest.fixture(autouse=True)
+def isolate_providers(monkeypatch):
+    for name in ("EXPLABS_API_KEY", "LLM_API_KEY", "GEMINI_API_KEY"):
+        monkeypatch.delenv(name, raising=False)
+
+
 def _make_engine(tmp_path: Path):
     storage = Storage(tmp_path / "test.db")
     storage.create_session("sess_a", "csrf_a")
@@ -99,6 +105,11 @@ def test_repeat_vehicle_entries_s03_and_s05(tmp_path: Path):
     assert entries["total"] == 3
     rules = [i["rule_id"] for i in query.list_incidents(r1)["items"]]
     assert rules.count("S03") == 1
+    repeat = next(i for i in query.list_incidents(r1)["items"] if i["rule_id"] == "S03")
+    evidence = query.get_incident_evidence(r1, repeat["incident_id"])["evidence"]
+    refs = [e for e in evidence if e["target_type"] == "event"]
+    assert {e["target_id"] for e in refs} == {e["event_id"] for e in entries["items"]}
+    assert all(len(e["detail"]["frame_ids"]) == 2 for e in refs)
     assert "S05" not in rules
 
     # Different assets after hours -> 0 S03, 3 S05
@@ -276,6 +287,10 @@ def test_week_scenario_crime_clip_and_report(tmp_path: Path):
         st_w = client.post(f"/api/v1/runs/{wid}/step?steps=500", headers={"X-CSRF-Token": csrf})
         assert st_w.status_code == 200
         wk_rules = {i["rule_id"] for i in client.get(f"/api/v1/runs/{wid}/incidents").json()["items"]}
+        count = client.get(f"/api/v1/runs/{wid}/incidents").json()["total"]
+        answer = client.post(f"/api/v1/runs/{wid}/questions", json={"question":"Any alerts?"},
+                             headers={"X-CSRF-Token": csrf}).json()
+        assert count > 6 and f"Found {count} matching" in answer["answer"]
         assert {"S01", "S03", "S04", "S05", "S10", "H01", "H04", "H05", "E01", "E02", "E03", "O03", "O04"}.issubset(wk_rules), wk_rules
 
         # Weekly report spans all 7 days (+ midnight crossing day = 8 dates) and preserves cargo attributes
@@ -472,3 +487,84 @@ def test_api_end_to_end_and_isolation(tmp_path: Path):
         s2 = client2.post("/api/v1/sessions")
         assert s2.status_code == 200
         assert client2.get(f"/api/v1/runs/{run_id}/snapshot").status_code == 404
+
+
+def test_short_gap_is_not_dwell_or_outage(tmp_path):
+    _, coord, query = _make_engine(tmp_path)
+    run = coord.create_run(session_id="sess_a", mode="simulation", template_id="gate_wait",
+                           start_at="2026-12-20T18:29:30Z", seed=17,
+                           parameters={"duration_s": 120, "gap_start_s": 50, "gap_duration_s": 1})
+    coord.run_to_completion(run)
+    assert query.list_incidents(run)["total"] == 0
+    gaps = query.get_coverage(run)["gaps"]
+    assert len(gaps) == 1 and gaps[0]["feed"] == "video" and not gaps[0]["open"]
+    assert query.list_frames(run, object_type="vehicle")["total"] == 0
+    assert query.list_events(run, kind="tracked_sighting")["total"] == 1
+    first = coord.create_run(session_id="sess_a", mode="simulation", template_id="gate_wait",
+                             start_at="2026-12-20T18:29:30Z", seed=17,
+                             parameters={"gap_start_s": 0, "gap_duration_s": 1})
+    coord.step_once(first)
+    assert query.get_coverage(first)["gaps"][0]["open"]
+    coord.step_once(first)
+    assert not query.get_coverage(first)["gaps"][0]["open"]
+
+
+def test_ack_survives_next_sample_and_restore(tmp_path):
+    storage, coord, query = _make_engine(tmp_path)
+    run = coord.create_run(session_id="sess_a", mode="simulation", template_id="safety",
+                           start_at=None, seed=17, parameters={"hazard_type": "exit_lane", "duration_s": 15})
+    for _ in range(18):
+        coord.step_once(run)
+    inc = query.list_incidents(run)["items"][0]
+    assert inc["rule_id"] == "H01" and inc["measured_value"] == 15
+    result = coord.acknowledge_incident(run, "sess_a", inc["incident_id"], inc["latest_alert_change_id"])
+    assert result[0] == "ok"
+    restored = RunCoordinator(storage, EventHub())
+    restored.step_once(run)
+    assert query.list_incidents(run)["items"][0]["review_state"] == "acknowledged"
+
+
+def test_escalation_queues_new_alert(tmp_path):
+    storage, coord, query = _make_engine(tmp_path)
+    run = coord.create_run(session_id="sess_a", mode="simulation", template_id="drone_health",
+                           start_at=None, seed=17, parameters={"battery_start_pct": 14})
+    coord.run_to_completion(run)
+    battery = next(i for i in query.list_incidents(run)["items"] if i["rule_id"] == "O02")
+    notices = [n for n in storage.list_notifications(run) if n["incident_id"] == battery["incident_id"]]
+    assert {n["severity"] for n in notices if n["channel"] == "dashboard_toast"} == {"medium","critical"}
+    assert sum(n["channel"] == "simulated_sms" for n in notices) == 1
+
+
+def test_evidence_time_filters_and_source_label(tmp_path):
+    with TestClient(create_app(db_path=tmp_path / "time.db")) as client:
+        csrf = client.post("/api/v1/sessions").json()["csrf_token"]
+        headers = {"X-CSRF-Token": csrf}
+        created = client.post("/api/v1/runs", json={"template_id":"recorded_perimeter_crime"}, headers=headers).json()
+        assert created["snapshot"]["mode"] == "recorded"
+        base = "/api/v1/runs/" + created["run_id"]
+        client.post(base + "/step?steps=10", headers=headers).raise_for_status()
+        for resource, column in (("frames", "at"), ("events", "triggered_at")):
+            url = base + "/" + resource
+            items = client.get(url).json()["items"]
+            stamp = items[-1][column]
+            exact = client.get(url, params={"from":stamp, "to":stamp}).json()
+            assert exact["total"] > 0 and all(i[column] == stamp for i in exact["items"])
+            assert client.get(url, params={"from":stamp, "to":"2000-01-01T00:00:00Z"}).status_code == 422
+            assert client.get(url, params={"from":"bad"}).status_code == 422
+
+
+def test_failed_commit_can_be_retried(tmp_path, monkeypatch):
+    storage, coord, query = _make_engine(tmp_path)
+    run = coord.create_run(session_id="sess_a", mode="simulation", template_id="gate_wait",
+                           start_at=None, seed=17, parameters={})
+    def fail(**kwargs):
+        raise RuntimeError("Simulated commit error")
+
+    with monkeypatch.context() as m:
+        m.setattr(storage, "commit_batch", fail)
+        with pytest.raises(RuntimeError):
+            coord.step_once(run)
+    assert query.list_frames(run)["total"] == 0
+    coord.step_once(run)
+    assert query.list_frames(run)["total"] == 1
+    assert query.list_events(run, kind="tracked_sighting")["total"] == 1

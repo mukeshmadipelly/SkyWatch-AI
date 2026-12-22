@@ -1,5 +1,18 @@
-import { AlertOctagon, Camera, CheckCircle2, Compass, Gauge, Radio, Wifi } from "lucide-react";
-import type { EventItem, IncidentItem, RunSnapshot, ZoneInfo } from "../types";
+import { useState } from "react";
+import {
+  Activity,
+  ArrowRight,
+  CalendarClock,
+  ChevronRight,
+  CircleCheck,
+  Gauge,
+  Radio,
+  Scan,
+  ShieldAlert,
+  ShieldCheck,
+  Video,
+} from "lucide-react";
+import type { CoverageInfo, EventItem, IncidentItem, RunSnapshot, ZoneInfo } from "../types";
 import { SiteMap } from "./SiteMap";
 import { VideoReplayPlayer } from "./VideoReplayPlayer";
 
@@ -8,270 +21,320 @@ interface Props {
   zones: ZoneInfo[];
   incidents: IncidentItem[];
   events: EventItem[];
+  coverage: CoverageInfo | null;
   onOpenIncident: (incidentId: string) => void;
   onOpenFrame: (frameId: string) => void;
   onSelectZone: (zoneId: string) => void;
+  onViewIncidents: () => void;
+  onViewEvents: () => void;
 }
 
-const SEV_STYLE: Record<string, string> = {
-  critical: "border-rose-500/60 bg-rose-500/15 text-rose-200",
-  high: "border-amber-500/50 bg-amber-500/15 text-amber-200",
-  medium: "border-cyan-500/40 bg-cyan-500/10 text-cyan-200",
-  low: "border-slate-500/40 bg-slate-500/10 text-slate-300",
+const severity = {
+  critical: "text-rose-300 bg-rose-400/10",
+  high: "text-amber-300 bg-amber-400/10",
+  medium: "text-sky-300 bg-sky-400/10",
+  low: "text-slate-300 bg-slate-400/10",
 };
 
+export function IncidentList({ items, onOpen }: { items: IncidentItem[]; onOpen: (id: string) => void }) {
+  return (
+    <ul className="divide-y divide-navy-700">
+      {items.map((i) => (
+        <li key={i.incident_id}>
+          <button
+            type="button"
+            className="group w-full space-y-2 px-5 py-4 text-left hover:bg-navy-850 focus-visible:!outline-offset-[-3px]"
+            onClick={() => onOpen(i.incident_id)}
+          >
+            <span className="flex flex-wrap items-center gap-2 text-xs">
+              <span
+                className={`rounded px-1.5 py-0.5 text-[11px] font-semibold capitalize ${severity[i.current_severity]}`}
+              >
+                {i.current_severity}
+              </span>
+              <span className="font-mono text-slate-400">{i.rule_id}</span>
+              <span
+                className={`ml-auto capitalize ${i.review_state === "new" ? "text-amber-200" : "text-emerald-300"}`}
+              >
+                {i.review_state}
+              </span>
+              <ChevronRight size={15} className="text-slate-400 group-hover:text-cyan-300" />
+            </span>
+            <span className="block text-sm font-semibold text-white">{i.title}</span>
+            <span className="block text-[13px] leading-5 text-slate-300">{i.reason}</span>
+            <span className="flex flex-wrap justify-between gap-1 text-xs text-slate-400">
+              <span>
+                {i.zone_name || "Drone link"} · {i.observation_state}
+              </span>
+              <span>{i.first_triggered_at_local}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function MonitorView({
-  snapshot,
+  snapshot: run,
   zones,
   incidents,
   events,
+  coverage,
   onOpenIncident,
   onOpenFrame,
   onSelectZone,
+  onViewIncidents,
+  onViewEvents,
 }: Props) {
-  const frame = snapshot.latest_frame;
-  const tel = snapshot.latest_telemetry;
-  const pct = snapshot.total_batches ? Math.round((snapshot.cursor / snapshot.total_batches) * 100) : 0;
-
+  const [panel, setPanel] = useState<"activity" | "schedule" | null>(null);
+  const [showMap, setShowMap] = useState(false);
+  const frame = run.latest_frame;
+  const tel = run.latest_telemetry;
+  const pct = run.total_batches ? (run.cursor / run.total_batches) * 100 : 0;
+  const schedule = panel ? panel === "schedule" : events.length === 0;
+  const gaps = coverage?.gaps || [];
+  const videoGap = gaps.some((g) => g.open && g.feed === "video");
+  const telemetry = [
+    ["Altitude", tel?.altitude_m == null ? null : `${tel.altitude_m.toFixed(1)} m`],
+    ["Speed", tel?.speed_mps == null ? null : `${tel.speed_mps.toFixed(1)} m/s`],
+    ["Heading", tel?.heading_deg == null ? null : `${Math.round(tel.heading_deg)}°`],
+    ["Signal", tel?.signal_pct == null ? null : `${Math.round(tel.signal_pct)}%`],
+    ["Battery", tel?.battery_pct == null ? null : `${+tel.battery_pct.toFixed(1)}%`],
+    ["Flight state", tel?.flight_state?.replace(/_/g, " ")],
+  ];
   return (
-    <div className="space-y-4">
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Main left: Current Frame + Telemetry Strip */}
-        <div className="space-y-4 lg:col-span-7">
-          <div className="sentinel-card overflow-hidden">
-            <div className="flex items-center justify-between border-b border-navy-700/80 bg-navy-850 px-4 py-2.5">
-              <div className="flex items-center gap-2">
-                <Camera className="h-4 w-4 text-cyan-300" aria-hidden="true" />
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-                  {frame ? `Frame ${frame.frame_id} · ${frame.camera_zone || "—"} ${frame.camera_zone_name || ""}` : "Awaiting First Frame"}
-                </span>
-              </div>
-              <span className="tabular font-mono text-xs text-slate-400">
-                {frame ? frame.at_local : `Progress ${pct}%`}
-              </span>
-            </div>
-
-            <div className="p-5">
-              {frame ? (
-                <div className="space-y-4">
-                  <div className="rounded-xl border border-navy-700 bg-navy-950 p-4 space-y-3">
-                    {frame.media_ref ? (
-                      <VideoReplayPlayer
-                        mediaRef={frame.media_ref}
-                        offsetMs={frame.media_offset_ms ?? 0}
-                        detections={frame.detections}
-                      />
-                    ) : (
-                      <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-slate-400">
-                        <span>Observed Scene (Text Feed Simulation)</span>
-                        <span className="font-mono text-cyan-300">{frame.segment_id} · #{frame.frame_no}</span>
-                      </div>
-                    )}
-                    <p className="text-lg font-medium leading-snug text-slate-50">{frame.description}</p>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      {frame.detections.length === 0 ? (
-                        <span className="rounded-md border border-navy-700 bg-navy-900 px-2.5 py-1 text-xs text-slate-400">
-                          Empty frame (analysed — no objects visible)
-                        </span>
-                      ) : (
-                        frame.detections.map((d) => (
-                          <div
-                            key={d.detection_id}
-                            className="flex items-center gap-2 rounded-lg border border-navy-600 bg-navy-850 px-2.5 py-1.5 text-xs"
-                          >
-                            <span className="font-semibold text-cyan-200">{d.source_phrase}</span>
-                            <span className="text-slate-400">{d.motion}</span>
-                            {d.object_zone && (
-                              <span className="rounded bg-navy-700 px-1.5 py-0.5 font-mono text-[10px] text-slate-200">
-                                {d.object_zone}
-                              </span>
-                            )}
-                            {d.gate_side !== "unknown" && (
-                              <span className="text-[10px] uppercase text-slate-400">{d.gate_side}</span>
-                            )}
-                            {d.access_status && d.access_status !== "not_required" && (
-                              <span
-                                className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                                  d.access_status === "allowed"
-                                    ? "bg-emerald-500/20 text-emerald-300"
-                                    : "bg-amber-500/20 text-amber-200"
-                                }`}
-                              >
-                                {d.access_status}
-                              </span>
-                            )}
-                          </div>
-                        ))
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Progress bar */}
-                  <div>
-                    <div className="mb-1 flex justify-between text-[11px] text-slate-400">
-                      <span>Patrol Progress ({snapshot.segments.length} windows)</span>
-                      <span className="tabular">{snapshot.cursor} / {snapshot.total_batches} ticks ({pct}%)</span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-navy-800">
-                      <div className="h-full rounded-full bg-cyan-400 transition-all duration-200" style={{ width: `${pct}%` }} />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>
-                      Linked telemetry:{" "}
-                      <span className={frame.telemetry_quality === "valid" ? "text-emerald-300" : "text-amber-300"}>
-                        {frame.telemetry_id || "none"} ({frame.telemetry_quality})
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => onOpenFrame(frame.frame_id)}
-                      className="font-medium text-cyan-300 hover:underline"
-                    >
-                      Inspect full frame record →
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex min-h-[160px] flex-col items-center justify-center rounded-xl border border-dashed border-navy-700 p-6 text-center">
-                  <p className="text-sm font-medium text-slate-200">Simulation ready ({snapshot.template_id})</p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    Click <strong>Play</strong>, <strong>+1s</strong>, or <strong>Run all</strong> in the header to begin processing telemetry and frames.
-                  </p>
-                </div>
-              )}
-            </div>
+    <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.92fr)_minmax(340px,1fr)] xl:gap-5">
+      <section className="sentinel-card overflow-hidden">
+        {frame?.media_ref && !showMap ? (
+          <div className="p-4">
+            <VideoReplayPlayer
+              mediaRef={frame.media_ref}
+              offsetMs={frame.media_offset_ms ?? 0}
+              detections={frame.detections}
+            />
           </div>
-
-          {/* Telemetry Strip */}
-          <div className="sentinel-card grid grid-cols-2 gap-3 p-3.5 sm:grid-cols-5">
-            <div className="flex flex-col gap-0.5">
-              <span className="flex items-center gap-1 text-[11px] text-slate-400"><Gauge className="h-3 w-3" /> Altitude</span>
-              <span className="tabular font-mono text-sm font-semibold text-slate-100">
-                {tel?.altitude_m !== undefined ? `${tel.altitude_m.toFixed(1)} m` : "—"}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="flex items-center gap-1 text-[11px] text-slate-400"><Radio className="h-3 w-3" /> Speed</span>
-              <span className="tabular font-mono text-sm font-semibold text-slate-100">
-                {tel?.speed_mps !== undefined ? `${tel.speed_mps.toFixed(1)} m/s` : "—"}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="flex items-center gap-1 text-[11px] text-slate-400"><Compass className="h-3 w-3" /> Heading</span>
-              <span className="tabular font-mono text-sm font-semibold text-slate-100">
-                {tel?.heading_deg !== undefined && tel.heading_deg !== null ? `${Math.round(tel.heading_deg)}°` : "—"}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="flex items-center gap-1 text-[11px] text-slate-400"><Wifi className="h-3 w-3" /> Signal</span>
-              <span className="tabular font-mono text-sm font-semibold text-slate-100">
-                {tel?.signal_pct !== undefined && tel.signal_pct !== null ? `${Math.round(tel.signal_pct)}%` : "—"}
-              </span>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <span className="text-[11px] text-slate-400">Flight state</span>
-              <span className="text-xs font-semibold capitalize text-cyan-300">
-                {tel?.flight_state || "No sample"}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Main right: Severity-sorted incident queue */}
-        <div className="sentinel-card flex flex-col lg:col-span-5">
-          <div className="flex items-center justify-between border-b border-navy-700/80 px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <AlertOctagon className="h-4 w-4 text-rose-400" aria-hidden="true" />
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-200">
-                Incident Queue ({incidents.length})
-              </h2>
-            </div>
-            <span className="text-[11px] text-slate-400">{snapshot.policy_version}</span>
-          </div>
-          <div className="flex-1 space-y-2 overflow-y-auto p-3" style={{ maxHeight: "360px" }}>
-            {incidents.length === 0 ? (
-              <div className="flex h-40 flex-col items-center justify-center rounded-lg border border-dashed border-navy-700 p-4 text-center text-xs text-slate-400">
-                <CheckCircle2 className="mb-1.5 h-5 w-5 text-emerald-400/70" aria-hidden="true" />
-                No policy alerts triggered in committed observations.
-              </div>
-            ) : (
-              incidents.map((inc) => (
-                <button
-                  key={inc.incident_id}
-                  type="button"
-                  onClick={() => onOpenIncident(inc.incident_id)}
-                  className="w-full rounded-lg border border-navy-700 bg-navy-950 p-3 text-left transition hover:border-cyan-400/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-cyan-400"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className={`rounded border px-1.5 py-0.5 text-[10px] font-bold uppercase ${SEV_STYLE[inc.current_severity] || SEV_STYLE.low}`}>
-                        {inc.current_severity}
-                      </span>
-                      <span className="font-mono text-xs font-semibold text-cyan-300">{inc.rule_id}</span>
-                      <span className="text-xs font-medium text-slate-100">{inc.title}</span>
-                    </div>
-                    <span
-                      className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] capitalize ${
-                        inc.review_state === "acknowledged"
-                          ? "bg-emerald-500/15 text-emerald-300"
-                          : "bg-amber-500/20 text-amber-200"
-                      }`}
-                    >
-                      {inc.review_state}
-                    </span>
-                  </div>
-                  <p className="mt-1.5 text-xs text-slate-300">{inc.reason}</p>
-                  <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                    <span>{inc.zone_name || "Device / Link"} · Obs: {inc.observation_state}</span>
-                    <span className="tabular">{inc.first_triggered_at_local}</span>
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* Lower panel: Site Map + Activity Log */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        <div className="lg:col-span-6">
+        ) : (
           <SiteMap
             zones={zones}
-            activeZoneId={frame?.camera_zone || null}
+            activeZoneId={videoGap ? null : frame?.camera_zone || null}
             incidents={incidents}
             onSelectZone={onSelectZone}
           />
-        </div>
-        <div className="sentinel-card flex flex-col p-3 lg:col-span-6">
-          <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
-              Recent Activity Log ({events.length})
-            </h3>
-            <span className="text-[11px] text-slate-400">Factual events · newest first</span>
+        )}
+        <div className="space-y-3 border-t border-navy-700 px-4 py-4 sm:px-5">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span
+              className={`flex items-center gap-1.5 rounded-md px-2 py-1 font-medium capitalize ${run.status === "running" ? "bg-emerald-400/10 text-emerald-300" : "bg-cyan-400/10 text-cyan-200"}`}
+            >
+              <Radio size={14} />
+              {run.status}
+            </span>
+            <span className="font-medium text-slate-300">
+              {frame
+                ? `${videoGap ? "Last frame · " : ""}${frame.frame_id} · ${frame.camera_zone_name || "Unknown zone"}`
+                : run.segments.length + " patrol window" + (run.segments.length === 1 ? "" : "s")}
+            </span>
+            {frame?.media_ref && (
+              <button className="link" onClick={() => setShowMap(!showMap)}>
+                <Video size={14} />
+                {showMap ? "Recording" : "Site map"}
+              </button>
+            )}
+            <span className="ml-auto font-mono text-[11px] text-slate-400">
+              {run.cursor} / {run.total_batches} · {Math.floor(pct)}%
+            </span>
           </div>
-          <div className="flex-1 overflow-y-auto" style={{ maxHeight: "260px" }}>
-            {events.length === 0 ? (
-              <p className="p-4 text-center text-xs text-slate-400">No events logged yet.</p>
-            ) : (
-              <ul className="divide-y divide-navy-800 text-xs">
-                {events.slice(0, 18).map((ev) => (
-                  <li key={ev.event_id} className="flex items-start justify-between gap-3 py-2">
-                    <div>
-                      <span className="mr-1.5 rounded bg-navy-800 px-1.5 py-0.5 font-mono text-[10px] uppercase text-cyan-300">
-                        {ev.kind}
-                      </span>
-                      <span className="text-slate-200">{ev.summary}</span>
-                    </div>
-                    <span className="shrink-0 tabular text-[11px] text-slate-500">{ev.triggered_at_local}</span>
-                  </li>
+          <div
+            role="progressbar"
+            aria-label="Run progress"
+            aria-valuenow={Math.floor(pct)}
+            className="h-1 overflow-hidden rounded-full bg-navy-700"
+          >
+            <div className="h-full rounded-full bg-cyan-300 transition-all" style={{ width: `${pct}%` }} />
+          </div>
+          {videoGap && (
+            <p className="text-xs text-amber-300">
+              No current video sample. Last observation at {frame?.at_local || "unknown time"}.
+            </p>
+          )}
+          {frame ? (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="min-w-[60%] flex-1 text-sm leading-relaxed">{frame.description}</p>
+                <button onClick={() => onOpenFrame(frame.frame_id)} className="link">
+                  <Scan size={15} /> Inspect frame
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {frame.detections.map((d) => (
+                  <button
+                    key={d.detection_id}
+                    className="rounded-md border border-navy-600 bg-navy-850 px-2 py-1 text-xs text-cyan-200 hover:border-cyan-300"
+                    onClick={() => onOpenFrame(frame.frame_id)}
+                  >
+                    {d.source_phrase} · {d.motion} {d.object_zone} {d.gate_side !== "unknown" && d.gate_side}{" "}
+                    {d.access_status !== "not_required" && d.access_status}
+                  </button>
                 ))}
-              </ul>
+                <span className="ml-auto self-center text-[11px] text-slate-400">
+                  Frame telemetry · {frame.telemetry_quality}
+                </span>
+              </div>
+            </>
+          ) : (
+            <p className="text-[13px] text-slate-400">
+              Select <strong className="text-slate-200">Play</strong> to follow the patrol or{" "}
+              <strong className="text-slate-200">Run all</strong> to review the full scenario.
+            </p>
+          )}
+        </div>
+      </section>
+
+      <div className="grid min-w-0 gap-4 lg:row-span-2 lg:min-h-[570px] lg:grid-rows-2 lg:[contain:size] xl:gap-5">
+        <section className="sentinel-card flex min-h-[225px] flex-col overflow-hidden">
+          <div className="panel-title">
+            <h2>
+              <ShieldAlert />
+              Incident queue{" "}
+              <span className="rounded-md bg-navy-700 px-2 py-0.5 font-mono text-xs text-slate-300">
+                {incidents.length}
+              </span>
+            </h2>
+            <button className="link" onClick={onViewIncidents}>
+              View all <ArrowRight size={14} />
+            </button>
+          </div>
+          {incidents.length ? (
+            <div className="max-h-[350px] overflow-y-auto lg:h-0 lg:max-h-none lg:flex-1">
+              <IncidentList items={incidents} onOpen={onOpenIncident} />
+            </div>
+          ) : (
+            <div className="flex flex-1 flex-col items-center justify-center gap-2 px-5 py-6 text-center">
+              <div className="mb-2 grid h-14 w-14 place-items-center rounded-full border border-emerald-300/15 bg-emerald-400/[.06] text-emerald-300 shadow-[0_0_0_8px_#34d39905]">
+                <ShieldCheck size={27} />
+              </div>
+              <h3 className="text-[15px] font-semibold">No incidents yet</h3>
+              <p className="max-w-[245px] text-[13px] leading-relaxed text-slate-400">
+                {run.cursor
+                  ? "No alerts were raised in the indexed observations."
+                  : "Security and safety alerts will appear here during the patrol."}
+              </p>
+            </div>
+          )}
+        </section>
+        <section className="sentinel-card flex flex-col overflow-hidden">
+          <div className="panel-title">
+            <h2>
+              {schedule ? (
+                <>
+                  <CalendarClock />
+                  Patrol schedule
+                </>
+              ) : (
+                <>
+                  <Activity />
+                  Activity log
+                </>
+              )}
+            </h2>
+            <button className="link" onClick={() => setPanel(schedule ? "activity" : "schedule")}>
+              {schedule ? "Activity log" : "Schedule"} <ChevronRight size={14} />
+            </button>
+          </div>
+          <div className="max-h-72 overflow-y-auto px-5 lg:h-0 lg:max-h-none lg:flex-1">
+            {schedule ? (
+              <ol className="py-2">
+                {run.segments.map((s, index) => {
+                  const done = run.committed_at && run.committed_at >= s.end_at;
+                  const current = !done && s.segment_id === run.active_segment_id;
+                  return (
+                    <li key={s.segment_id} className="relative flex items-center gap-3 py-2.5">
+                      {index < run.segments.length - 1 && (
+                        <span className="absolute left-[13px] top-1/2 h-full w-px bg-navy-600" />
+                      )}
+                      <span
+                        className={`relative grid h-7 w-7 shrink-0 place-items-center rounded-full border font-mono text-[11px] ${done ? "border-emerald-400/25 bg-[#123033] text-emerald-300" : current || (!run.cursor && !index) ? "border-cyan-400/30 bg-[#103444] text-cyan-200" : "border-navy-600 bg-navy-850 text-slate-300"}`}
+                      >
+                        {done ? <CircleCheck size={15} /> : String(index + 1).padStart(2, "0")}
+                      </span>
+                      <div>
+                        <p className="text-[13px] font-medium text-slate-200">{s.label}</p>
+                        <p className="mt-0.5 font-mono text-[11px] text-slate-400">
+                          {s.start_local.slice(0, 8)} – {s.end_local}
+                        </p>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <>
+                {!events.length && (
+                  <p className="py-10 text-center text-sm text-slate-400">No observations logged yet.</p>
+                )}
+                {events.map((ev) => (
+                  <div key={ev.event_id} className="border-b border-navy-700 py-3 text-[13px]">
+                    <p className="mb-1 flex justify-between gap-2 text-[11px]">
+                      <span className="font-mono uppercase text-cyan-300">{ev.kind.replace(/_/g, " ")}</span>
+                      <span className="text-slate-400">{ev.triggered_at_local}</span>
+                    </p>
+                    {ev.frame_ids.length ? (
+                      <button
+                        className="text-left hover:text-cyan-200"
+                        onClick={() => onOpenFrame(ev.frame_ids[0])}
+                      >
+                        {ev.summary}
+                      </button>
+                    ) : (
+                      ev.summary
+                    )}
+                  </div>
+                ))}
+              </>
             )}
           </div>
-        </div>
+          {!schedule && (
+            <button className="link border-t border-navy-700 px-5 py-3" onClick={onViewEvents}>
+              Explore events <ArrowRight size={14} />
+            </button>
+          )}
+        </section>
       </div>
+
+      <section className="sentinel-card">
+        <div className="panel-title">
+          <h2>
+            <Gauge />
+            Flight telemetry
+          </h2>
+          <span className={`text-xs ${tel?.quality === "stale" ? "text-amber-300" : "text-slate-400"}`}>
+            {tel
+              ? `${tel.at_local} · ${tel.quality} · ${(tel.age_ms ?? 0) / 1000}s old`
+              : "Awaiting first sample"}
+          </span>
+        </div>
+        <dl className="grid grid-cols-3 gap-4 px-5 py-4 sm:grid-cols-6">
+          {telemetry.map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-xs text-slate-400">{label}</dt>
+              <dd className="mt-1.5 font-mono text-sm text-slate-100">{value ?? "—"}</dd>
+            </div>
+          ))}
+        </dl>
+        {gaps.length > 0 && (
+          <details className="border-t border-navy-700 px-5 py-3 text-xs text-amber-200">
+            <summary className="cursor-pointer">
+              {gaps.length} recorded feed gap{gaps.length === 1 ? "" : "s"} · {run.counts.open_gaps} open
+            </summary>
+            {gaps.map((g) => (
+              <p key={g.gap_id} className="mt-2 capitalize">
+                {g.feed} · {g.start_local} → {g.end_local || "ongoing"}
+              </p>
+            ))}
+          </details>
+        )}
+      </section>
     </div>
   );
 }

@@ -13,13 +13,19 @@ export function VideoReplayPlayer({ mediaRef, offsetMs, detections, compact = fa
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [showBoxes, setShowBoxes] = useState(true);
 
+  const [aligned, setAligned] = useState(false);
+  const [ratio, setRatio] = useState(16/9);
+  const [failed, setFailed] = useState(false);
+
   useEffect(() => {
     const el = videoRef.current;
     if (!el) return;
     const targetSec = Math.max(0, offsetMs / 1000);
-    if (Math.abs(el.currentTime - targetSec) > 0.35) {
+    el.pause();
+    setAligned(false);
+    if (Math.abs(el.currentTime - targetSec) > 0.04) {
       el.currentTime = targetSec;
-    }
+    } else if (el.readyState >= 2) setAligned(true);
   }, [offsetMs, mediaRef]);
 
   const boxes = detections.filter((d) => Array.isArray(d.bbox) && d.bbox.length === 4);
@@ -30,7 +36,7 @@ export function VideoReplayPlayer({ mediaRef, offsetMs, detections, compact = fa
         <div className="flex items-center gap-1.5 text-cyan-300">
           <Film className="h-3.5 w-3.5" aria-hidden="true" />
           <span className="font-semibold uppercase tracking-wider">
-            Recorded replay · offline-preprocessed
+            Recorded replay · offline samples
           </span>
           <span className="rounded border border-navy-600 bg-navy-800 px-1.5 py-0.5 font-mono text-slate-300">
             t={(offsetMs / 1000).toFixed(1)}s
@@ -46,17 +52,23 @@ export function VideoReplayPlayer({ mediaRef, offsetMs, detections, compact = fa
         </button>
       </div>
 
-      <div className={`relative overflow-hidden rounded-lg border border-navy-600 bg-black ${compact ? "aspect-video" : "aspect-video w-full"}`}>
+      <div className="relative mx-auto overflow-hidden rounded-lg border border-navy-600 bg-black" style={{aspectRatio:ratio,maxWidth:`${ratio*(compact?40:52)}vh`}}>
         <video
           ref={videoRef}
           src={`/api/v1/media/${mediaRef}`}
+          onLoadedMetadata={e => { setFailed(false); setRatio(e.currentTarget.videoWidth/e.currentTarget.videoHeight || 16/9); e.currentTarget.currentTime=offsetMs/1000; }}
+          onError={()=>setFailed(true)}
+          onPlay={()=>setAligned(false)}
+          onSeeking={()=>setAligned(false)}
+          onSeeked={e=>setAligned(e.currentTarget.paused && Math.abs(e.currentTarget.currentTime - offsetMs/1000)<0.04)}
+          onLoadedData={e=>setAligned(e.currentTarget.paused && Math.abs(e.currentTarget.currentTime - offsetMs/1000)<0.04)}
           controls
           preload="metadata"
           playsInline
           className="h-full w-full object-contain"
           aria-label={`Recorded drone video replay for ${mediaRef}`}
         />
-        {showBoxes && boxes.length > 0 && (
+        {!failed && aligned && showBoxes && boxes.length > 0 && (
           <svg
             viewBox="0 0 1000 1000"
             preserveAspectRatio="none"
@@ -89,6 +101,9 @@ export function VideoReplayPlayer({ mediaRef, offsetMs, detections, compact = fa
           </svg>
         )}
       </div>
+      {failed ? <p className="text-xs text-amber-300">Video unavailable. The indexed description is still available.</p> : !aligned &&
+        <button type="button" className="link" onClick={()=>{const el=videoRef.current;if(el){el.pause();el.currentTime=offsetMs/1000;}}}>Return to indexed sample for overlays</button>}
+      <p className="text-xs text-slate-400">Simulated telemetry · Boxes apply only to the indexed sample. Video controls preview the clip independently.</p>
     </div>
   );
 }

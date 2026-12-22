@@ -21,3 +21,8 @@ frontend/tsconfig.tsbuildinfo
 
 # Confidential / local reference PDF (do not publish to public GitHub)
 FlytBase Agentic AI Assignment*.pdf
+
+# Local design context and review captures
+.superdesign/
+tmp/
+output/submission/

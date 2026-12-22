@@ -836,7 +836,7 @@ def _gen_safety(b: _Builder, start_ms: int, params: dict[str, Any]) -> None:
         t = start_ms + s * 1000
         b.add_tick(t, "PAT-01", "seg_1")
         b.add_telemetry(t, "PAT-01", "seg_1", battery_pct=80.0 - s * 0.1, altitude_m=22.0)
-        if 2 <= s < 2 + duration_s:
+        if 2 <= s <= 2 + duration_s:
             if hazard == "exit_lane":
                 b.add_frame(t, "PAT-01", "seg_1", "Z05", [
                     SimObservation(track_local="TRK_H1", phrase="red truck", motion=Motion.stationary, object_zone="Z05", feature="exit_lane")
@@ -853,7 +853,7 @@ def _gen_safety(b: _Builder, start_ms: int, params: dict[str, Any]) -> None:
                 b.add_frame(t, "PAT-01", "seg_1", zone, [
                     SimObservation(track_local="FLM1", phrase="bright flame fire", motion=Motion.unknown, object_zone=zone)
                 ])
-        elif s == 2 + duration_s:
+        elif s == 3 + duration_s:
             cleared = ["exit_lane"] if hazard == "exit_lane" else (["dock_pad"] if hazard == "dock_pad" else [])
             b.add_frame(t, "PAT-01", "seg_1", zone, [], covered_features=cleared)
         else:

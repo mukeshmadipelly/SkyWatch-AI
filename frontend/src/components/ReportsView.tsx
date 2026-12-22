@@ -15,11 +15,15 @@ export function ReportsView({ runId, revision, onOpenIncident, onOpenFrame }: Pr
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [loading, setLoading] = useState(false);
 
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
+    let current = true;
     setLoading(true);
     fetchReport(runId, selectedDate || undefined)
-      .then(setReport)
-      .finally(() => setLoading(false));
+      .then(data => { if (current) { setReport(data); setFailed(false); } })
+      .catch(() => { if (current) { setReport(null); setFailed(true); } })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
   }, [runId, revision, selectedDate]);
 
   function downloadMarkdown() {
@@ -70,16 +74,16 @@ export function ReportsView({ runId, revision, onOpenIncident, onOpenFrame }: Pr
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <input
             type="date"
             value={selectedDate}
-            onChange={(e) => setSelectedDate(e.target.value)}
+            onChange={(e) => { setReport(null); setSelectedDate(e.target.value); }}
             aria-label="Filter report by date"
             className="rounded-lg border border-navy-600 bg-navy-950 px-2.5 py-1.5 text-xs text-slate-100 focus:border-cyan-400 focus:outline-none"
           />
           {selectedDate && (
-            <button type="button" onClick={() => setSelectedDate("")} className="sentinel-btn text-xs">
+            <button type="button" onClick={() => { setReport(null); setSelectedDate(""); }} className="sentinel-btn text-xs">
               All days
             </button>
           )}
@@ -90,6 +94,7 @@ export function ReportsView({ runId, revision, onOpenIncident, onOpenFrame }: Pr
         </div>
       </div>
 
+      {failed && <p role="alert" className="text-sm text-amber-300">Report unavailable. Please retry when connected.</p>}
       {loading && !report && <p className="p-6 text-center text-sm text-slate-400">Generating report…</p>}
 
       {report && (

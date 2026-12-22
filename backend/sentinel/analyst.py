@@ -191,7 +191,7 @@ class AnalystService:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gemini_key}"
             try:
                 async with httpx.AsyncClient(timeout=8.0) as client:
-                    resp = await client.post(url, json={"contents": [{"parts": [{"text": f"{system_msg}\n{user_msg}"}]}]})
+                    resp = await client.post(url, json={"contents": [{"parts": [{"text": f"{system_msg}\n{user_text}"}]}]})
                     if resp.status_code != 200:
                         return None, f"Gemini HTTP {resp.status_code}"
                     data = resp.json()
@@ -383,12 +383,12 @@ class AnalystService:
                     facts["incident"] = inc
 
         # Truck / vehicle / blue F150 query (use word boundaries so "carrying" never matches "car")
-        if not text and re.search(r"\b(truck|f150|hilux|tata|volvo|pickup|vehicle|car|sedan|suv|motorcycle|bike)\b", ql):
+        if not text and re.search(r"\b(truck|f150|hilux|tata|volvo|pickup|vehicle|car|sedan|suv|motorcycle|bike)s?\b", ql):
             color = "blue" if re.search(r"\bblue\b", ql) else ("red" if re.search(r"\bred\b", ql) else ("white" if re.search(r"\bwhite\b", ql) else ("silver" if re.search(r"\bsilver\b", ql) else None)))
             obj = (
                 "truck"
-                if re.search(r"\b(truck|f150|hilux|tata|volvo|pickup)\b", ql)
-                else ("car" if re.search(r"\b(car|sedan|suv)\b", ql) else ("motorcycle" if re.search(r"\b(motorcycle|bike)\b", ql) else None))
+                if re.search(r"\b(truck|f150|hilux|tata|volvo|pickup)s?\b", ql)
+                else ("car" if re.search(r"\b(car|sedan|suv)s?\b", ql) else ("motorcycle" if re.search(r"\b(motorcycle|bike)s?\b", ql) else "vehicle"))
             )
             frames = self.query.list_frames(run_id, object_type=obj, color=color, limit=5)
             entries = self.query.list_events(run_id, kind="entry", object_type=obj, color=color, limit=10)
@@ -409,7 +409,8 @@ class AnalystService:
             matched_details = []
             for f in frames["items"][:5]:
                 for d in f.get("detections", []):
-                    if (obj is None or d["object_type"] == obj) and (color is None or (d.get("color") or "").lower() == color):
+                    matching_types = {"truck", "car", "motorcycle"} if obj == "vehicle" else {obj}
+                    if d["object_type"] in matching_types and (color is None or (d.get("color") or "").lower() == color):
                         matched_details.append({
                             "frame_id": f["frame_id"],
                             "at_local": f["at_local"],
@@ -471,10 +472,12 @@ class AnalystService:
             cat = "emergency" if any(k in ql for k in ("emergency", "smoke", "fire", "flame")) else (
                 "hazardous" if "hazard" in ql else ("suspicious" if ("suspicious" in ql or "loiter" in ql) else None)
             )
-            incs = self.query.list_incidents(run_id, category=cat, limit=6)["items"]
+            matches = self.query.list_incidents(run_id, category=cat, limit=6)
+            incs = matches["items"]
+            facts["matching_incident_count"] = matches["total"]
             if incs:
                 lines = [f"{i['incident_id']} ({i['rule_id']}, {i['current_severity']}): {i['reason']}" for i in incs[:4]]
-                text = f"Found {len(incs)} matching incident(s): " + " | ".join(lines)
+                text = f"Found {matches['total']} matching incident(s). " + " | ".join(lines)
                 for i in incs[:5]:
                     inc_ids.append(i["incident_id"])
                     citations.append({"type": "incident", "id": i["incident_id"], "label": f"{i['rule_id']} · {i['title']}"})
@@ -497,6 +500,8 @@ class AnalystService:
             facts["counts"] = snap["counts"]
 
         keyframes = self._collect_keyframes(run_id, limit=3)
+        # Real clips remain available to the operator as local thumbnails.
+        model_frames = [f for f in keyframes if f["media_ref"] in {"atlas_gate_demo", "atlas_perimeter_crime"}]
         mode = "template"
         ai_text, llm_err = await self._optional_llm_rewrite(
             (
@@ -504,7 +509,7 @@ class AnalystService:
                 f"(include exact rule IDs, severities, zones, times, vehicle/cargo details, and exact Frame IDs from the facts): {q}"
             ),
             facts,
-            keyframes=keyframes or None,
+            keyframes=model_frames or None,
         )
         if ai_text and len(ai_text) <= 2400:
             text = ai_text
@@ -534,7 +539,7 @@ class AnalystService:
             "answer": text,
             "citations": citations,
             "frames": retrieved_images,
-            "coverage_note": f"{cov['indexed_frames']} frames indexed; {len(cov['gaps'])} gap(s)." + (f" {len(retrieved_images)} video keyframe(s) analyzed." if retrieved_images else ""),
+            "coverage_note": f"{cov['indexed_frames']} frames indexed; {len(cov['gaps'])} gap(s)." + (f" {len(retrieved_images)} sample(s) available for review." if retrieved_images else ""),
             "limitations": (
                 f"Fallback to template ({llm_err}). " if llm_err else ""
             ) + "Read-only analyst. Cannot alter facts, rules, or incident review states.",

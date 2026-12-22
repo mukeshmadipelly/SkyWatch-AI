@@ -7,3 +7,7 @@ frontend/dist/
 __pycache__/
 *.pyc
 .pytest_cache/
+.superdesign/
+tmp/
+FlytBase*.pdf
+output/submission/
