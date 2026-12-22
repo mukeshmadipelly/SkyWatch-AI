@@ -387,6 +387,38 @@ def process_frame_context(
         assessments.append(acc)
 
         if det.track_id is None:
+            # Untracked direct detections cannot accrue dwell time or crossings,
+            # but still produce factual sighting events for the activity log.
+            zname = ZONE_MAP[det.object_zone].name if det.object_zone in ZONE_MAP else (det.object_zone or "unknown zone")
+            tags = ["restricted_zone"] if det.object_zone in RESTRICTED_ZONES else []
+            if det.object_type not in (ObjectType.smoke_like, ObjectType.flame_like, ObjectType.obstacle, ObjectType.weapon_like):
+                tags.append("normal_activity")
+            events.append(
+                DerivedEvent(
+                    event_id=state.next_event_id(),
+                    kind="sighting",
+                    zone=det.object_zone,
+                    track_id=None,
+                    subject_ref=det.subject_ref,
+                    started_at_ms=frame.at_ms,
+                    triggered_at_ms=frame.at_ms,
+                    last_supported_at_ms=frame.at_ms,
+                    ended_at_ms=frame.at_ms,
+                    end_reason="point",
+                    summary=f"{det.source_phrase.capitalize()} detected at {zname} (untracked).",
+                    tags=tags,
+                    access_status=acc.status.value,
+                    evidence=[{
+                        "role": "first",
+                        "target_type": "frame",
+                        "target_id": frame.frame_id,
+                        "detection_id": det.detection_id,
+                        "at_ms": frame.at_ms,
+                    }],
+                    object_type=det.object_type.value,
+                    color=det.color,
+                )
+            )
             continue
 
         tr = state.tracks.get(det.track_id)

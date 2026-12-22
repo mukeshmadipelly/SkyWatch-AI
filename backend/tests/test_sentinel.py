@@ -234,6 +234,17 @@ def test_recorded_replay_manifest_and_range_media(tmp_path: Path):
         assert r.headers["accept-ranges"] == "bytes"
         assert len(r.content) == 1024
 
+        # Untracked detections from real MOG2 clip MUST still log sighting events
+        rp = client.post(
+            "/api/v1/runs",
+            json={"template_id": "recorded_gate_demo", "seed": 1, "parameters": {"asset_id": "real_property_activity"}},
+            headers={"X-CSRF-Token": csrf},
+        ).json()["run_id"]
+        client.post(f"/api/v1/runs/{rp}/step?steps=50", headers={"X-CSRF-Token": csrf})
+        evs = client.get(f"/api/v1/runs/{rp}/events").json()
+        assert evs["total"] == 10
+        assert all(e["kind"] == "sighting" for e in evs["items"])
+
 
 def test_week_scenario_crime_clip_and_report(tmp_path: Path):
     app = create_app(db_path=tmp_path / "week.db")
