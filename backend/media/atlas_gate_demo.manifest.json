@@ -1,0 +1,813 @@
+{
+  "schema_version": 1,
+  "asset_id": "atlas_gate_demo",
+  "title": "Atlas Gate & Loading Bay (Recorded Demo)",
+  "rights": "Synthetic generated demo asset for FlytBase Sentinel AI prototype",
+  "preprocessor": "offline-synthetic-v1 (OpenCV + calibrated zone polygons)",
+  "note": "Offline-preprocessed detections; not live server-side inference.",
+  "duration_ms": 24000,
+  "width": 960,
+  "height": 540,
+  "fps": 10,
+  "sample_hz": 1,
+  "frames": [
+    {
+      "frame_no": 0,
+      "media_offset_ms": 0,
+      "camera_zone": "Z01",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "moving",
+          "object_zone": "Z01",
+          "gate_side": "outside",
+          "feature": null,
+          "bbox": [
+            0.0375,
+            0.4407,
+            0.1604,
+            0.5407
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 1,
+      "media_offset_ms": 1000,
+      "camera_zone": "Z01",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "moving",
+          "object_zone": "Z01",
+          "gate_side": "outside",
+          "feature": null,
+          "bbox": [
+            0.0896,
+            0.4407,
+            0.2125,
+            0.5407
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 2,
+      "media_offset_ms": 2000,
+      "camera_zone": "Z01",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "moving",
+          "object_zone": "Z01",
+          "gate_side": "inside",
+          "feature": null,
+          "bbox": [
+            0.2094,
+            0.4407,
+            0.3323,
+            0.5407
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 3,
+      "media_offset_ms": 3000,
+      "camera_zone": "Z01",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "moving",
+          "object_zone": "Z01",
+          "gate_side": "inside",
+          "feature": null,
+          "bbox": [
+            0.3031,
+            0.4407,
+            0.426,
+            0.5407
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 4,
+      "media_offset_ms": 4000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 5,
+      "media_offset_ms": 5000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 6,
+      "media_offset_ms": 6000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 7,
+      "media_offset_ms": 7000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 8,
+      "media_offset_ms": 8000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 9,
+      "media_offset_ms": 9000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 10,
+      "media_offset_ms": 10000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "P_REC1",
+          "phrase": "person",
+          "motion": "walking",
+          "object_zone": "Z01",
+          "gate_side": "outside",
+          "feature": null,
+          "bbox": [
+            0.1625,
+            0.6093,
+            0.1917,
+            0.6685
+          ],
+          "score": 0.89
+        }
+      ]
+    },
+    {
+      "frame_no": 11,
+      "media_offset_ms": 11000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "P_REC1",
+          "phrase": "person",
+          "motion": "walking",
+          "object_zone": "Z01",
+          "gate_side": "outside",
+          "feature": null,
+          "bbox": [
+            0.1792,
+            0.6093,
+            0.2083,
+            0.6685
+          ],
+          "score": 0.89
+        }
+      ]
+    },
+    {
+      "frame_no": 12,
+      "media_offset_ms": 12000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "P_REC1",
+          "phrase": "person",
+          "motion": "walking",
+          "object_zone": "Z01",
+          "gate_side": "outside",
+          "feature": null,
+          "bbox": [
+            0.1958,
+            0.6093,
+            0.225,
+            0.6685
+          ],
+          "score": 0.89
+        }
+      ]
+    },
+    {
+      "frame_no": 13,
+      "media_offset_ms": 13000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "P_REC1",
+          "phrase": "person",
+          "motion": "walking",
+          "object_zone": "Z01",
+          "gate_side": "outside",
+          "feature": null,
+          "bbox": [
+            0.2125,
+            0.6093,
+            0.2417,
+            0.6685
+          ],
+          "score": 0.89
+        }
+      ]
+    },
+    {
+      "frame_no": 14,
+      "media_offset_ms": 14000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "P_REC1",
+          "phrase": "person",
+          "motion": "walking",
+          "object_zone": "Z01",
+          "gate_side": "inside",
+          "feature": null,
+          "bbox": [
+            0.2292,
+            0.6093,
+            0.2583,
+            0.6685
+          ],
+          "score": 0.89
+        },
+        {
+          "track_local": "OBS_REC1",
+          "phrase": "crate obstacle",
+          "motion": "stationary",
+          "object_zone": "Z08",
+          "gate_side": "unknown",
+          "feature": "dock_pad",
+          "bbox": [
+            0.1333,
+            0.1852,
+            0.1792,
+            0.2519
+          ],
+          "score": 0.91
+        }
+      ]
+    },
+    {
+      "frame_no": 15,
+      "media_offset_ms": 15000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "P_REC1",
+          "phrase": "person",
+          "motion": "walking",
+          "object_zone": "Z01",
+          "gate_side": "inside",
+          "feature": null,
+          "bbox": [
+            0.2458,
+            0.6093,
+            0.275,
+            0.6685
+          ],
+          "score": 0.89
+        },
+        {
+          "track_local": "OBS_REC1",
+          "phrase": "crate obstacle",
+          "motion": "stationary",
+          "object_zone": "Z08",
+          "gate_side": "unknown",
+          "feature": "dock_pad",
+          "bbox": [
+            0.1333,
+            0.1852,
+            0.1792,
+            0.2519
+          ],
+          "score": 0.91
+        }
+      ]
+    },
+    {
+      "frame_no": 16,
+      "media_offset_ms": 16000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "P_REC1",
+          "phrase": "person",
+          "motion": "walking",
+          "object_zone": "Z01",
+          "gate_side": "inside",
+          "feature": null,
+          "bbox": [
+            0.2625,
+            0.6093,
+            0.2917,
+            0.6685
+          ],
+          "score": 0.89
+        },
+        {
+          "track_local": "OBS_REC1",
+          "phrase": "crate obstacle",
+          "motion": "stationary",
+          "object_zone": "Z08",
+          "gate_side": "unknown",
+          "feature": "dock_pad",
+          "bbox": [
+            0.1333,
+            0.1852,
+            0.1792,
+            0.2519
+          ],
+          "score": 0.91
+        }
+      ]
+    },
+    {
+      "frame_no": 17,
+      "media_offset_ms": 17000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "P_REC1",
+          "phrase": "person",
+          "motion": "walking",
+          "object_zone": "Z01",
+          "gate_side": "inside",
+          "feature": null,
+          "bbox": [
+            0.2792,
+            0.6093,
+            0.3083,
+            0.6685
+          ],
+          "score": 0.89
+        },
+        {
+          "track_local": "OBS_REC1",
+          "phrase": "crate obstacle",
+          "motion": "stationary",
+          "object_zone": "Z08",
+          "gate_side": "unknown",
+          "feature": "dock_pad",
+          "bbox": [
+            0.1333,
+            0.1852,
+            0.1792,
+            0.2519
+          ],
+          "score": 0.91
+        }
+      ]
+    },
+    {
+      "frame_no": 18,
+      "media_offset_ms": 18000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "OBS_REC1",
+          "phrase": "crate obstacle",
+          "motion": "stationary",
+          "object_zone": "Z08",
+          "gate_side": "unknown",
+          "feature": "dock_pad",
+          "bbox": [
+            0.1333,
+            0.1852,
+            0.1792,
+            0.2519
+          ],
+          "score": 0.91
+        }
+      ]
+    },
+    {
+      "frame_no": 19,
+      "media_offset_ms": 19000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "OBS_REC1",
+          "phrase": "crate obstacle",
+          "motion": "stationary",
+          "object_zone": "Z08",
+          "gate_side": "unknown",
+          "feature": "dock_pad",
+          "bbox": [
+            0.1333,
+            0.1852,
+            0.1792,
+            0.2519
+          ],
+          "score": 0.91
+        }
+      ]
+    },
+    {
+      "frame_no": 20,
+      "media_offset_ms": 20000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "OBS_REC1",
+          "phrase": "crate obstacle",
+          "motion": "stationary",
+          "object_zone": "Z08",
+          "gate_side": "unknown",
+          "feature": "dock_pad",
+          "bbox": [
+            0.1333,
+            0.1852,
+            0.1792,
+            0.2519
+          ],
+          "score": 0.91
+        }
+      ]
+    },
+    {
+      "frame_no": 21,
+      "media_offset_ms": 21000,
+      "camera_zone": "Z05",
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "stationary",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": "exit_lane",
+          "bbox": [
+            0.6781,
+            0.4352,
+            0.801,
+            0.5352
+          ],
+          "score": 0.94
+        },
+        {
+          "track_local": "OBS_REC1",
+          "phrase": "crate obstacle",
+          "motion": "stationary",
+          "object_zone": "Z08",
+          "gate_side": "unknown",
+          "feature": "dock_pad",
+          "bbox": [
+            0.1333,
+            0.1852,
+            0.1792,
+            0.2519
+          ],
+          "score": 0.91
+        }
+      ]
+    },
+    {
+      "frame_no": 22,
+      "media_offset_ms": 22000,
+      "camera_zone": "Z01",
+      "covered_features": [
+        "dock_pad",
+        "exit_lane"
+      ],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "moving",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.6781,
+            0.5704,
+            0.801,
+            0.6704
+          ],
+          "score": 0.94
+        }
+      ]
+    },
+    {
+      "frame_no": 23,
+      "media_offset_ms": 23000,
+      "camera_zone": "Z01",
+      "covered_features": [
+        "dock_pad",
+        "exit_lane"
+      ],
+      "observations": [
+        {
+          "track_local": "TRK_REC1",
+          "phrase": "blue pickup truck",
+          "motion": "moving",
+          "object_zone": "Z05",
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.7823,
+            0.5704,
+            0.9052,
+            0.6704
+          ],
+          "score": 0.94
+        }
+      ]
+    }
+  ]
+}

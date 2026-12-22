@@ -1,0 +1,40 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  * {
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE/Edge legacy */
+  }
+
+  *::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Edge */
+    width: 0;
+    height: 0;
+  }
+
+  body {
+    background-color: #050a14;
+    color: #e2e8f0;
+    font-feature-settings: "tnum" on, "lnum" on;
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sentinel-card {
+  @apply rounded-xl border border-navy-700/80 bg-navy-900/90 shadow-sm;
+}
+
+.sentinel-btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-navy-600 bg-navy-800 px-3 py-1.5 text-sm font-medium text-slate-100 transition hover:border-cyan-400/60 hover:bg-navy-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 disabled:cursor-not-allowed disabled:opacity-45;
+}
+
+.sentinel-btn-primary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-lg border border-cyan-400/80 bg-cyan-500/20 px-3 py-1.5 text-sm font-medium text-cyan-200 transition hover:bg-cyan-500/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-400 disabled:cursor-not-allowed disabled:opacity-45;
+}

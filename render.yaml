@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: skyewatch-drone-analyst
+    env: docker
+    plan: free
+    healthCheckPath: /health/ready
+    envVars:
+      - key: LLM_BASE_URL
+        value: https://api.experientiallabs.ai/v1
+      - key: LLM_MODEL
+        value: gpt-6-luna
+      - key: EXPLABS_API_KEY
+        sync: false

@@ -1,0 +1,23 @@
+# Environment & secrets
+.env
+backend/.env
+*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# SQLite runtime data
+backend/data/
+*.db
+*.db-shm
+*.db-wal
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+
+# Confidential / local reference PDF (do not publish to public GitHub)
+FlytBase Agentic AI Assignment*.pdf
