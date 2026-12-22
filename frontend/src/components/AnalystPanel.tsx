@@ -8,6 +8,12 @@ interface Props {
   analystMode?: string;
   analystModel?: string;
   isDrawer?: boolean;
+  summary: AnalystAnswer | null;
+  messages: AnalystAnswer[];
+  priorId?: string;
+  onSummaryChange: (s: AnalystAnswer | null) => void;
+  onMessagesChange: (updater: (prev: AnalystAnswer[]) => AnalystAnswer[]) => void;
+  onPriorIdChange: (id: string | undefined) => void;
   onClose?: () => void;
   onOpenIncident: (incidentId: string) => void;
   onOpenFrame: (frameId: string) => void;
@@ -26,6 +32,12 @@ export function AnalystPanel({
   analystMode = "template",
   analystModel,
   isDrawer = false,
+  summary,
+  messages,
+  priorId,
+  onSummaryChange,
+  onMessagesChange,
+  onPriorIdChange,
   onClose,
   onOpenIncident,
   onOpenFrame,
@@ -33,16 +45,13 @@ export function AnalystPanel({
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState<AnalystAnswer | null>(null);
-  const [messages, setMessages] = useState<AnalystAnswer[]>([]);
-  const [priorId, setPriorId] = useState<string | undefined>(undefined);
 
   async function handleSummary() {
     setLoading(true);
     setError(null);
     try {
       const res = await requestSummary(runId);
-      setSummary(res);
+      onSummaryChange(res);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Summary failed");
     } finally {
@@ -57,8 +66,8 @@ export function AnalystPanel({
     setError(null);
     try {
       const res = await askQuestion(runId, q, priorId);
-      setMessages((prev) => [...prev, res]);
-      setPriorId(res.answer_id);
+      onMessagesChange((prev) => [...prev, res]);
+      onPriorIdChange(res.answer_id);
       setQuestion("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Question failed");

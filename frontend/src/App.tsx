@@ -27,6 +27,7 @@ import { ReportsView } from "./components/ReportsView";
 import { ScenarioLabView } from "./components/ScenarioLabView";
 import { VisitsPoliciesView } from "./components/VisitsPoliciesView";
 import type {
+  AnalystAnswer,
   Catalog,
   CoverageInfo,
   EventItem,
@@ -63,6 +64,9 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false);
   const [toast, setToast] = useState<NotificationItem | null>(null);
   const [dismissedToastIds, setDismissedToastIds] = useState<Set<number>>(() => new Set());
+  const [analystMemory, setAnalystMemory] = useState<
+    Record<string, { summary: AnalystAnswer | null; messages: AnalystAnswer[]; priorId?: string }>
+  >({});
 
   const [incBundle, setIncBundle] = useState<IncidentBundle | null>(null);
   const [incLoading, setIncLoading] = useState(false);
@@ -274,6 +278,21 @@ export default function App() {
     setInspectFrameId(frameId);
     setTab("evidence");
   }
+
+  const curAnalyst = (runId && analystMemory[runId]) || { summary: null, messages: [], priorId: undefined };
+  const updateAnalyst = (
+    updater: (prev: { summary: AnalystAnswer | null; messages: AnalystAnswer[]; priorId?: string }) => {
+      summary: AnalystAnswer | null;
+      messages: AnalystAnswer[];
+      priorId?: string;
+    }
+  ) => {
+    if (!runId) return;
+    setAnalystMemory((all) => {
+      const prev = all[runId] || { summary: null, messages: [], priorId: undefined };
+      return { ...all, [runId]: updater(prev) };
+    });
+  };
 
   if (bootError) {
     return (
@@ -533,6 +552,12 @@ export default function App() {
             runId={runId}
             analystMode={catalog.features.analyst_mode}
             analystModel={catalog.features.analyst_model}
+            summary={curAnalyst.summary}
+            messages={curAnalyst.messages}
+            priorId={curAnalyst.priorId}
+            onSummaryChange={(s) => updateAnalyst((p) => ({ ...p, summary: s }))}
+            onMessagesChange={(fn) => updateAnalyst((p) => ({ ...p, messages: fn(p.messages) }))}
+            onPriorIdChange={(id) => updateAnalyst((p) => ({ ...p, priorId: id }))}
             onOpenIncident={openIncident}
             onOpenFrame={handleOpenFrame}
           />
@@ -557,6 +582,12 @@ export default function App() {
           runId={runId}
           analystMode={catalog.features.analyst_mode}
           analystModel={catalog.features.analyst_model}
+          summary={curAnalyst.summary}
+          messages={curAnalyst.messages}
+          priorId={curAnalyst.priorId}
+          onSummaryChange={(s) => updateAnalyst((p) => ({ ...p, summary: s }))}
+          onMessagesChange={(fn) => updateAnalyst((p) => ({ ...p, messages: fn(p.messages) }))}
+          onPriorIdChange={(id) => updateAnalyst((p) => ({ ...p, priorId: id }))}
           isDrawer
           onClose={() => setAnalystDrawerOpen(false)}
           onOpenIncident={(id) => {
