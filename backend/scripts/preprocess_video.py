@@ -17,7 +17,7 @@ from pathlib import Path
 import cv2
 
 
-def preprocess(video_path: Path, asset_id: str, out_dir: Path, sample_hz: float = 1.0) -> Path:
+def preprocess(video_path: Path, asset_id: str, out_dir: Path, sample_hz: float = 1.0, motion_fallback: bool = True) -> Path:
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise RuntimeError(f"Could not open video: {video_path}")
@@ -28,13 +28,18 @@ def preprocess(video_path: Path, asset_id: str, out_dir: Path, sample_hz: float 
     step = max(1, int(round(fps / sample_hz)))
 
     yolo = None
+    mog2 = None
     try:
         from ultralytics import YOLO  # type: ignore
 
         yolo = YOLO("yolov8n.pt")
         preprocessor = "opencv+yolov8n"
     except Exception:
-        preprocessor = "opencv-index-only"
+        if motion_fallback:
+            mog2 = cv2.createBackgroundSubtractorMOG2(history=80, varThreshold=40, detectShadows=False)
+            preprocessor = "opencv-mog2-motion"
+        else:
+            preprocessor = "opencv-index-only"
 
     frames = []
     idx = 0
@@ -43,6 +48,7 @@ def preprocess(video_path: Path, asset_id: str, out_dir: Path, sample_hz: float 
         ok, frame = cap.read()
         if not ok:
             break
+        mask = mog2.apply(frame) if mog2 is not None else None
         if idx % step == 0:
             offset_ms = int(round((idx / fps) * 1000))
             observations = []
@@ -66,6 +72,29 @@ def preprocess(video_path: Path, asset_id: str, out_dir: Path, sample_hz: float 
                             round(max(0.0, min(1.0, y2 / height)), 4),
                         ],
                         "score": round(float(box.conf[0]), 3),
+                    })
+            elif mask is not None and idx >= step * 2:
+                cleaned = cv2.morphologyEx(mask, cv2.MORPH_OPEN, None)
+                cnts, _ = cv2.findContours(cleaned, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+                big = sorted(
+                    ((cv2.contourArea(c), cv2.boundingRect(c)) for c in cnts if cv2.contourArea(c) > 1200),
+                    key=lambda x: -x[0],
+                )[:4]
+                for area, (x, y, bw, bh) in big:
+                    observations.append({
+                        "track_local": None,
+                        "phrase": "moving object",
+                        "motion": "moving",
+                        "object_zone": None,
+                        "gate_side": "unknown",
+                        "feature": None,
+                        "bbox": [
+                            round(max(0.0, min(1.0, x / width)), 4),
+                            round(max(0.0, min(1.0, y / height)), 4),
+                            round(max(0.0, min(1.0, (x + bw) / width)), 4),
+                            round(max(0.0, min(1.0, (y + bh) / height)), 4),
+                        ],
+                        "score": round(min(0.95, max(0.35, area / 18000.0)), 3),
                     })
             frames.append({
                 "frame_no": sampled,

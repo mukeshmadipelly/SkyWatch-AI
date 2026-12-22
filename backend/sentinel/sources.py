@@ -69,7 +69,7 @@ CATALOG_TEMPLATES: list[dict[str, Any]] = [
         "default_start_at": "2026-12-20T06:00:00.000Z",  # 11:30:00 IST
         "mode": "recorded",
         "parameters": [
-            {"name": "asset_id", "label": "Recorded asset", "type": "select", "options": ["atlas_gate_demo"], "default": "atlas_gate_demo"},
+            {"name": "asset_id", "label": "Recorded asset", "type": "select", "options": ["atlas_gate_demo", "real_car_detection"], "default": "atlas_gate_demo"},
         ],
     },
     {

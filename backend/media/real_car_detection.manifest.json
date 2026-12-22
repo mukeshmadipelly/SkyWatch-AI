@@ -1,0 +1,641 @@
+{
+  "schema_version": 1,
+  "asset_id": "real_car_detection",
+  "title": "Real Traffic Sample (CC-BY-4.0 \u00b7 Intel IoT DevKit)",
+  "rights": "CC-BY-4.0 via github.com/intel-iot-devkit/sample-videos (car-detection.mp4)",
+  "preprocessor": "opencv-mog2-motion",
+  "note": "Offline OpenCV MOG2 motion-box preprocessing (no YOLO/GPU required); labels moving regions without fabricating object class or zone.",
+  "duration_ms": 30160,
+  "width": 768,
+  "height": 432,
+  "fps": 12.5,
+  "sample_hz": 1.0,
+  "frames": [
+    {
+      "frame_no": 0,
+      "media_offset_ms": 0,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 1,
+      "media_offset_ms": 960,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 2,
+      "media_offset_ms": 1920,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 3,
+      "media_offset_ms": 2880,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 4,
+      "media_offset_ms": 3840,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 5,
+      "media_offset_ms": 4800,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.3464,
+            0.7593,
+            0.6315,
+            1.0
+          ],
+          "score": 0.878
+        }
+      ]
+    },
+    {
+      "frame_no": 6,
+      "media_offset_ms": 5760,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.3125,
+            0.3727,
+            0.8802,
+            1.0
+          ],
+          "score": 0.95
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.4531,
+            0.8125,
+            0.5898,
+            0.9583
+          ],
+          "score": 0.35
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.1771,
+            0.0,
+            0.3346,
+            0.1875
+          ],
+          "score": 0.35
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.4831,
+            0.1458,
+            0.5651,
+            0.3704
+          ],
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "frame_no": 7,
+      "media_offset_ms": 6720,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.3529,
+            0.0787,
+            0.569,
+            0.8912
+          ],
+          "score": 0.95
+        }
+      ]
+    },
+    {
+      "frame_no": 8,
+      "media_offset_ms": 7680,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.3698,
+            0.0,
+            0.5221,
+            0.4769
+          ],
+          "score": 0.703
+        }
+      ]
+    },
+    {
+      "frame_no": 9,
+      "media_offset_ms": 8640,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.3815,
+            0.0,
+            0.4987,
+            0.0648
+          ],
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "frame_no": 10,
+      "media_offset_ms": 9600,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 11,
+      "media_offset_ms": 10560,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 12,
+      "media_offset_ms": 11520,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 13,
+      "media_offset_ms": 12480,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 14,
+      "media_offset_ms": 13440,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 15,
+      "media_offset_ms": 14400,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 16,
+      "media_offset_ms": 15360,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.1849,
+            0.0,
+            0.3359,
+            0.2986
+          ],
+          "score": 0.598
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.4284,
+            0.7917,
+            0.6406,
+            1.0
+          ],
+          "score": 0.46
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.457,
+            0.9514,
+            0.625,
+            1.0
+          ],
+          "score": 0.35
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.1875,
+            0.2824,
+            0.3229,
+            0.3542
+          ],
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "frame_no": 17,
+      "media_offset_ms": 16320,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.3542,
+            0.3843,
+            0.6354,
+            1.0
+          ],
+          "score": 0.95
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.1354,
+            0.1204,
+            0.3164,
+            0.7384
+          ],
+          "score": 0.95
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.1367,
+            0.7037,
+            0.3099,
+            0.8102
+          ],
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "frame_no": 18,
+      "media_offset_ms": 17280,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.3607,
+            0.0787,
+            0.5977,
+            0.7986
+          ],
+          "score": 0.95
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.1003,
+            0.5903,
+            0.2786,
+            1.0
+          ],
+          "score": 0.717
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.457,
+            0.3264,
+            0.5964,
+            0.5023
+          ],
+          "score": 0.35
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.1641,
+            0.4722,
+            0.3021,
+            0.713
+          ],
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "frame_no": 19,
+      "media_offset_ms": 18240,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.4141,
+            0.0,
+            0.5625,
+            0.3819
+          ],
+          "score": 0.751
+        }
+      ]
+    },
+    {
+      "frame_no": 20,
+      "media_offset_ms": 19200,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 21,
+      "media_offset_ms": 20160,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 22,
+      "media_offset_ms": 21120,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 23,
+      "media_offset_ms": 22080,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 24,
+      "media_offset_ms": 23040,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 25,
+      "media_offset_ms": 24000,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 26,
+      "media_offset_ms": 24960,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 27,
+      "media_offset_ms": 25920,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.2135,
+            0.0,
+            0.4219,
+            0.5185
+          ],
+          "score": 0.95
+        }
+      ]
+    },
+    {
+      "frame_no": 28,
+      "media_offset_ms": 26880,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.0807,
+            0.3241,
+            0.3971,
+            1.0
+          ],
+          "score": 0.95
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.2005,
+            0.669,
+            0.3529,
+            0.8102
+          ],
+          "score": 0.35
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.4102,
+            0.0255,
+            0.4622,
+            0.2847
+          ],
+          "score": 0.35
+        },
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.4479,
+            0.2847,
+            0.5143,
+            0.4815
+          ],
+          "score": 0.35
+        }
+      ]
+    },
+    {
+      "frame_no": 29,
+      "media_offset_ms": 27840,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": [
+        {
+          "track_local": null,
+          "phrase": "moving object",
+          "motion": "moving",
+          "object_zone": null,
+          "gate_side": "unknown",
+          "feature": null,
+          "bbox": [
+            0.1471,
+            0.5995,
+            0.3503,
+            1.0
+          ],
+          "score": 0.879
+        }
+      ]
+    },
+    {
+      "frame_no": 30,
+      "media_offset_ms": 28800,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    },
+    {
+      "frame_no": 31,
+      "media_offset_ms": 29760,
+      "camera_zone": null,
+      "covered_features": [],
+      "observations": []
+    }
+  ]
+}
