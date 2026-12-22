@@ -95,43 +95,45 @@ export function AnalystPanel({
         )}
       </div>
 
-      <div className="sentinel-card space-y-2.5 p-3.5">
-        <div className="flex items-center justify-between">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-300">One-sentence summary</span>
-          <button type="button" onClick={handleSummary} disabled={loading} className="sentinel-btn-primary px-2.5 py-1 text-xs">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-            {summary ? "Refresh" : "Generate"}
-          </button>
-        </div>
+      <div className="flex items-center justify-between gap-2 rounded-lg border border-navy-700/80 bg-navy-900/70 px-3 py-2">
         {summary ? (
-          <div className="space-y-1.5 text-sm">
-            <p className="text-slate-100">{summary.summary}</p>
-            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
-              <span className="rounded border border-navy-600 bg-navy-800 px-1.5 py-0.5 font-mono uppercase text-cyan-300">
-                mode: {summary.mode}
+          <div className="min-w-0 flex-1 space-y-1 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-semibold uppercase tracking-wider text-slate-400 text-[10px]">
+                Summary · {summary.mode}{summary.is_partial ? " (partial)" : ""}
               </span>
-              {summary.is_partial && <span className="text-amber-300">Partial run (so far)</span>}
-              <span>{summary.coverage_note}</span>
+              <button type="button" onClick={handleSummary} disabled={loading} className="text-[11px] font-medium text-cyan-300 hover:underline">
+                Refresh
+              </button>
             </div>
+            <p className="text-slate-100 leading-snug">{summary.summary}</p>
           </div>
         ) : (
-          <p className="text-xs text-slate-400">Generate a grounded one-sentence summary of the committed patrol observations.</p>
+          <>
+            <span className="text-xs text-slate-400">One-sentence run summary</span>
+            <button type="button" onClick={handleSummary} disabled={loading} className="sentinel-btn-primary px-2.5 py-1 text-xs">
+              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              Summarize
+            </button>
+          </>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {SUGGESTIONS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            onClick={() => handleAsk(s)}
-            disabled={loading}
-            className="rounded-full border border-navy-600 bg-navy-900 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-cyan-400/60 hover:text-cyan-200"
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      {messages.length === 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {SUGGESTIONS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => handleAsk(s)}
+              disabled={loading}
+              className="rounded-full border border-navy-600 bg-navy-900 px-2.5 py-1 text-[11px] text-slate-300 transition hover:border-cyan-400/60 hover:text-cyan-200"
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="flex-1 space-y-3 overflow-y-auto pr-1">
         {messages.length === 0 && (

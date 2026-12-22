@@ -407,6 +407,11 @@ class AnalystService:
                 inc_ids.append(i["incident_id"])
                 citations.append({"type": "incident", "id": i["incident_id"], "label": f"{i['rule_id']} · {i['title']}"})
             facts["coverage"] = cov
+            facts["latest_telemetry"] = tel
+            facts["operational_incidents"] = [
+                {"incident_id": i["incident_id"], "rule_id": i["rule_id"], "title": i["title"], "severity": i["current_severity"], "reason": i["reason"]}
+                for i in incs
+            ]
 
         # Visit / contractor / permission query
         elif not text and any(k in ql for k in ("visit", "contractor", "technician", "permission", "allowed", "appointment", "check-in", "vis-")):

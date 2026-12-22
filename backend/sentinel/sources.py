@@ -33,7 +33,7 @@ from .models import (
     ms_to_iso_z,
 )
 
-DEFAULT_DEMO_DATE = "2026-12-20"
+DEFAULT_DEMO_DATE = "2026-12-15"
 MEDIA_DIR = Path(__file__).resolve().parent.parent / "media"
 
 
@@ -86,7 +86,7 @@ CATALOG_TEMPLATES: list[dict[str, Any]] = [
         "template_id": "warehouse_week",
         "name": "Full 7-Day Multi-Scenario Week",
         "summary": "7 days (Day 1–Day 7) covering routine ops, repeat Ford F150 & Toyota/Tata trucks with cargo, wall jump (S10), weapon alert (E03), unattended bag (H05), smoke & flame (E01/E02), after-hours dwell (S01), and battery/link outages (O01–O04).",
-        "default_start_at": "2026-12-20T04:30:00.000Z",
+        "default_start_at": "2026-12-15T04:30:00.000Z",
         "parameters": [
             {"name": "demo_date", "label": "Week start date (IST)", "type": "date", "default": DEFAULT_DEMO_DATE},
         ],
