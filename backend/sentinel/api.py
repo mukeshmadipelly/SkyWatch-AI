@@ -487,6 +487,16 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
             },
         )
 
+    @app.get("/api/v1/media/{asset_id}/frame/{frame_no}")
+    async def get_media_keyframe(asset_id: str, frame_no: int):
+        """Serve a pre-extracted JPEG keyframe thumbnail for a recorded asset."""
+        if not asset_id.replace("_", "").replace("-", "").isalnum() or frame_no < 0:
+            raise HTTPException(status_code=400, detail={"code": "invalid_asset_id", "message": "Invalid asset or frame ID."})
+        path = MEDIA_DIR / "keyframes" / asset_id / f"frame_{frame_no:04d}.jpg"
+        if not path.is_file():
+            raise HTTPException(status_code=404, detail={"code": "keyframe_not_found", "message": "Keyframe thumbnail not found."})
+        return FileResponse(str(path), media_type="image/jpeg", headers={"Cache-Control": "public, max-age=3600"})
+
     @app.post("/api/v1/runs/{run_id}/summary")
     async def get_summary(
         run_id: str,

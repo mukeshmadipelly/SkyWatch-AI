@@ -143,6 +143,28 @@ export function AnalystPanel({
           <div key={m.answer_id} className="space-y-2 rounded-lg border border-navy-700 bg-navy-900 p-3 text-xs">
             <div className="font-medium text-cyan-200">Q: {m.question}</div>
             <p className="text-sm leading-relaxed text-slate-100">{m.answer}</p>
+            {m.frames && m.frames.length > 0 && (
+              <div className="grid grid-cols-3 gap-2 pt-1">
+                {m.frames.map((fr) => (
+                  <button
+                    key={fr.frame_id}
+                    type="button"
+                    onClick={() => onOpenFrame(fr.frame_id)}
+                    className="group overflow-hidden rounded-lg border border-navy-600 bg-navy-950 text-left transition hover:border-cyan-400/70"
+                    title={`Open frame ${fr.frame_id}`}
+                  >
+                    <img
+                      src={fr.image_url}
+                      alt={`Retrieved frame ${fr.frame_id}`}
+                      className="aspect-video w-full object-cover"
+                    />
+                    <div className="truncate px-1.5 py-1 font-mono text-[10px] text-cyan-300 group-hover:text-cyan-200">
+                      {fr.frame_id}
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="flex flex-wrap items-center gap-1.5 pt-1">
               <span
                 className={`rounded border px-1.5 py-0.5 font-mono text-[10px] uppercase ${

@@ -8,6 +8,7 @@ fallback to deterministic 'template' mode if unconfigured or on error/timeout.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
@@ -20,6 +21,7 @@ import httpx
 
 from .models import ZONE_MAP, ms_to_iso_z
 from .query import QueryService
+from .sources import MEDIA_DIR
 
 DEFAULT_LLM_BASE_URL = "https://api.experientiallabs.ai/v1"
 DEFAULT_LLM_MODEL = "gpt-6-luna"
@@ -97,32 +99,83 @@ class AnalystService:
                 return item
         return None
 
-    async def _optional_llm_rewrite(self, instruction: str, facts: dict[str, Any]) -> tuple[str | None, str | None]:
-        """Call configured OpenAI-compatible endpoint (or Gemini fallback). Returns (text, error_reason)."""
+    def _collect_keyframes(self, run_id: str, limit: int = 3) -> list[dict[str, Any]]:
+        """Pick up to `limit` evenly spaced recorded keyframes with detections for multimodal LLM analysis."""
+        frames = self.query.list_frames(run_id, limit=100)["items"]
+        candidates = []
+        for f in reversed(frames):
+            mr = f.get("media_ref")
+            fno = f.get("frame_no")
+            if not mr or fno is None or not f.get("detection_count"):
+                continue
+            kp = MEDIA_DIR / "keyframes" / mr / f"frame_{int(fno):04d}.jpg"
+            if kp.is_file():
+                candidates.append({"frame_id": f["frame_id"], "media_ref": mr, "frame_no": int(fno), "at_local": f["at_local"], "path": kp})
+        if not candidates:
+            return []
+        if len(candidates) <= limit:
+            chosen = candidates
+        else:
+            step = (len(candidates) - 1) / (limit - 1)
+            chosen = [candidates[round(i * step)] for i in range(limit)]
+        out = []
+        for c in chosen:
+            b64 = base64.b64encode(c["path"].read_bytes()).decode("ascii")
+            out.append({
+                "frame_id": c["frame_id"],
+                "frame_no": c["frame_no"],
+                "media_ref": c["media_ref"],
+                "at_local": c["at_local"],
+                "image_url": f"/api/v1/media/{c['media_ref']}/frame/{c['frame_no']}",
+                "data_url": f"data:image/jpeg;base64,{b64}",
+            })
+        return out
+
+    async def _optional_llm_rewrite(
+        self,
+        instruction: str,
+        facts: dict[str, Any],
+        keyframes: list[dict[str, Any]] | None = None,
+    ) -> tuple[str | None, str | None]:
+        """Call configured OpenAI-compatible endpoint (multimodal if keyframes provided). Returns (text, error_reason)."""
         api_key = (os.getenv("EXPLABS_API_KEY") or os.getenv("LLM_API_KEY") or "").strip()
         system_msg = (
-            "You are SkyeWatch, a read-only drone security analyst. Use ONLY the JSON facts provided. "
-            "Do NOT invent counts, timestamps, identities, rules, or incidents. Plain text only, concise and grounded."
+            "You are SkyeWatch, a read-only drone security analyst. Use the JSON facts AND any attached video frame images. "
+            "If images are attached, describe what is clearly visible (e.g. person, car, truck, bicycle, bag, color, cargo, weapon/tool, fire/smoke). "
+            "Do NOT invent counts, timestamps, identities, or incidents. Plain text only, concise and grounded."
         )
-        user_msg = f"Task: {instruction}\nFacts: {json.dumps(facts)[:6000]}"
+        user_text = f"Task: {instruction}\nFacts: {json.dumps(facts)[:6000]}"
 
         if api_key:
             base_url = (os.getenv("LLM_BASE_URL") or DEFAULT_LLM_BASE_URL).strip().rstrip("/")
             model = (os.getenv("LLM_MODEL") or DEFAULT_LLM_MODEL).strip()
             url = f"{base_url}/chat/completions"
             headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+
+            if keyframes:
+                user_content: Any = [{"type": "text", "text": user_text}]
+                for kf in keyframes[:3]:
+                    user_content.append({"type": "text", "text": f"Attached frame {kf['frame_id']} ({kf['at_local']}):"})
+                    user_content.append({"type": "image_url", "image_url": {"url": kf["data_url"]}})
+            else:
+                user_content = user_text
+
             payload = {
                 "model": model,
                 "messages": [
                     {"role": "system", "content": system_msg},
-                    {"role": "user", "content": user_msg},
+                    {"role": "user", "content": user_content},
                 ],
                 "temperature": 0.1,
-                "max_tokens": 220,
+                "max_tokens": 260,
             }
             try:
-                async with httpx.AsyncClient(timeout=10.0) as client:
+                async with httpx.AsyncClient(timeout=15.0) as client:
                     resp = await client.post(url, headers=headers, json=payload)
+                    if resp.status_code != 200 and keyframes:
+                        # Retry text-only if endpoint/model does not accept image_url
+                        payload["messages"][1]["content"] = user_text
+                        resp = await client.post(url, headers=headers, json=payload)
                     if resp.status_code != 200:
                         return None, f"LLM HTTP {resp.status_code}"
                     data = resp.json()
@@ -406,14 +459,31 @@ class AnalystService:
                 citations.append({"type": "incident", "id": i["incident_id"], "label": f"{i['rule_id']} · {i['title']}"})
             facts["counts"] = snap["counts"]
 
+        keyframes = self._collect_keyframes(run_id, limit=3)
         mode = "template"
         ai_text, llm_err = await self._optional_llm_rewrite(
-            f"Answer the operator's question concisely using only the provided facts: {q}",
+            f"Answer the operator's question concisely using the provided facts and any attached video frames: {q}",
             facts,
+            keyframes=keyframes or None,
         )
         if ai_text and len(ai_text) <= 800:
             text = ai_text
             mode = "ai"
+
+        # Expose retrieved keyframe thumbnails to the UI for visual verification
+        existing_frame_cites = {c["id"] for c in citations if c["type"] == "frame"}
+        for kf in keyframes:
+            if kf["frame_id"] not in existing_frame_cites:
+                citations.append({
+                    "type": "frame",
+                    "id": kf["frame_id"],
+                    "label": f"Frame {kf['frame_id']} · {kf['at_local']}",
+                    "image_url": kf["image_url"],
+                })
+        retrieved_images = [
+            {"frame_id": kf["frame_id"], "at_local": kf["at_local"], "image_url": kf["image_url"]}
+            for kf in keyframes
+        ]
 
         self._record_answer(session_id, run_id, answer_id, inc_ids, frame_ids)
         return {
@@ -423,7 +493,8 @@ class AnalystService:
             "as_of": snap["committed_at"],
             "answer": text,
             "citations": citations,
-            "coverage_note": f"{cov['indexed_frames']} frames indexed; {len(cov['gaps'])} gap(s).",
+            "frames": retrieved_images,
+            "coverage_note": f"{cov['indexed_frames']} frames indexed; {len(cov['gaps'])} gap(s)." + (f" {len(retrieved_images)} video keyframe(s) analyzed." if retrieved_images else ""),
             "limitations": (
                 f"Fallback to template ({llm_err}). " if llm_err else ""
             ) + "Read-only analyst. Cannot alter facts, rules, or incident review states.",

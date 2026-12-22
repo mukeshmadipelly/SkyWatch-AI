@@ -264,6 +264,7 @@ export interface Citation {
   type: "frame" | "incident";
   id: string;
   label: string;
+  image_url?: string;
 }
 
 export interface AnalystAnswer {
@@ -275,6 +276,7 @@ export interface AnalystAnswer {
   summary?: string;
   is_partial?: boolean;
   citations: Citation[];
+  frames?: { frame_id: string; at_local: string; image_url: string }[];
   coverage_note: string;
   limitations: string;
   can_followup?: boolean;
