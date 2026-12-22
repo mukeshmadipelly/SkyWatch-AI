@@ -371,10 +371,14 @@ class AnalystService:
                             citations.append({"type": "frame", "id": e["target_id"], "label": f"Frame {e['target_id']} ({e['role']})"})
                     facts["incident"] = inc
 
-        # Truck / vehicle / blue F150 query
-        if not text and any(k in ql for k in ("truck", "f150", "pickup", "vehicle", "car", "motorcycle")):
-            color = "blue" if "blue" in ql else ("red" if "red" in ql else ("white" if "white" in ql else ("silver" if "silver" in ql else None)))
-            obj = "truck" if any(k in ql for k in ("truck", "f150", "pickup")) else ("car" if "car" in ql else ("motorcycle" if "motorcycle" in ql else None))
+        # Truck / vehicle / blue F150 query (use word boundaries so "carrying" never matches "car")
+        if not text and re.search(r"\b(truck|f150|hilux|tata|volvo|pickup|vehicle|car|sedan|suv|motorcycle|bike)\b", ql):
+            color = "blue" if re.search(r"\bblue\b", ql) else ("red" if re.search(r"\bred\b", ql) else ("white" if re.search(r"\bwhite\b", ql) else ("silver" if re.search(r"\bsilver\b", ql) else None)))
+            obj = (
+                "truck"
+                if re.search(r"\b(truck|f150|hilux|tata|volvo|pickup)\b", ql)
+                else ("car" if re.search(r"\b(car|sedan|suv)\b", ql) else ("motorcycle" if re.search(r"\b(motorcycle|bike)\b", ql) else None))
+            )
             frames = self.query.list_frames(run_id, object_type=obj, color=color, limit=5)
             entries = self.query.list_events(run_id, kind="entry", object_type=obj, color=color, limit=10)
             label = f"{color + ' ' if color else ''}{obj or 'vehicle'}"
@@ -391,7 +395,24 @@ class AnalystService:
             for f in frames["items"][:5]:
                 frame_ids.append(f["frame_id"])
                 citations.append({"type": "frame", "id": f["frame_id"], "label": f"Frame {f['frame_id']} · {f['at_local']}"})
-            facts["matches"] = {"frames": frames["total"], "entries": entries["total"], "label": label}
+            matched_details = []
+            for f in frames["items"][:5]:
+                for d in f.get("detections", []):
+                    if (obj is None or d["object_type"] == obj) and (color is None or (d.get("color") or "").lower() == color):
+                        matched_details.append({
+                            "frame_id": f["frame_id"],
+                            "at_local": f["at_local"],
+                            "phrase": d["source_phrase"],
+                            "motion": d["motion"],
+                            "zone": d["object_zone"],
+                            "subject_ref": d.get("subject_ref"),
+                        })
+            facts["matches"] = {
+                "frames": frames["total"],
+                "entries": entries["total"],
+                "label": label,
+                "sample_detections": matched_details[:8],
+            }
 
         # Battery / telemetry / gap / outage query
         elif not text and any(k in ql for k in ("battery", "telemetry", "gap", "outage", "missing", "coverage", "link")):
