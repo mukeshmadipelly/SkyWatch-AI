@@ -164,6 +164,26 @@ export default function App() {
     }
   }
 
+  async function handleReplay() {
+    if (!snapshot) return;
+    setBusy(true);
+    try {
+      const res = await createRun({
+        template_id: snapshot.template_id,
+        parameters: snapshot.parameters || {},
+        seed: 17,
+      });
+      setIncBundle(null);
+      setRunId(res.run_id);
+      await controlRun(res.run_id, "play");
+      await refreshRunData(res.run_id);
+    } catch (e) {
+      setBootError(e instanceof Error ? e.message : "Failed to replay scenario");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleStep(n: number) {
     if (!runId) return;
     setBusy(true);
@@ -287,6 +307,7 @@ export default function App() {
         }}
         onPlay={handlePlay}
         onPause={handlePause}
+        onReplay={handleReplay}
         onStep={handleStep}
         onSpeed={handleSpeed}
         onOpenAnalyst={() => setAnalystDrawerOpen(true)}

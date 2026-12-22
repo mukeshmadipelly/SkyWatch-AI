@@ -1,4 +1,4 @@
-import { Activity, Bot, FastForward, Pause, Play, Radio, ShieldCheck, StepForward } from "lucide-react";
+import { Activity, Bot, FastForward, Pause, Play, Radio, RotateCcw, ShieldCheck, StepForward } from "lucide-react";
 import type { RunListItem, RunSnapshot } from "../types";
 
 interface Props {
@@ -9,6 +9,7 @@ interface Props {
   onSelectRun: (runId: string) => void;
   onPlay: () => void;
   onPause: () => void;
+  onReplay: () => void;
   onStep: (n: number) => void;
   onSpeed: (s: 1 | 10 | 30) => void;
   onOpenAnalyst: () => void;
@@ -22,6 +23,7 @@ export function Header({
   onSelectRun,
   onPlay,
   onPause,
+  onReplay,
   onStep,
   onSpeed,
   onOpenAnalyst,
@@ -84,11 +86,16 @@ export function Header({
               <Pause className="h-3.5 w-3.5" aria-hidden="true" />
               Pause
             </button>
+          ) : snapshot?.status === "completed" ? (
+            <button type="button" onClick={onReplay} disabled={busy} className="sentinel-btn-primary" title="Create a fresh run of this scenario and start from 0">
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              Replay
+            </button>
           ) : (
             <button
               type="button"
               onClick={onPlay}
-              disabled={busy || !snapshot || snapshot.status === "completed"}
+              disabled={busy || !snapshot}
               className="sentinel-btn-primary"
             >
               <Play className="h-3.5 w-3.5" aria-hidden="true" />
