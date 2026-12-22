@@ -33,6 +33,22 @@ from .models import (
     QuestionRequest,
     SummaryRequest,
 )
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class UploadFrameItem(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    offset_s: float = Field(ge=0.0, le=3600.0)
+    data_url: str = Field(min_length=32, max_length=450_000)
+
+
+class AnalyzeUploadRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    filename: str = Field(default="uploaded-video.mp4", max_length=160)
+    question: str = Field(default="", max_length=300)
+    frames: list[UploadFrameItem] = Field(min_length=1, max_length=6)
 from .query import QueryService
 from .sources import CATALOG_TEMPLATES, MEDIA_DIR, list_media_assets
 from .storage import Storage
@@ -522,6 +538,27 @@ def create_app(db_path: str | Path | None = None) -> FastAPI:
         _require_run(run_id, sess["session_id"])
         res = await analyst.answer_question(sess["session_id"], run_id, body.question, body.prior_answer_id)
         return res
+
+    @app.post("/api/v1/analyze-upload")
+    async def analyze_upload(
+        body: AnalyzeUploadRequest,
+        sentinel_session: str | None = Cookie(default=None),
+        x_csrf_token: str | None = Header(default=None),
+    ):
+        """Stateless multimodal analysis of client-sampled JPEG frames (video never touches disk)."""
+        sess = _require_session(sentinel_session)
+        _check_csrf(sess, x_csrf_token)
+        for item in body.frames:
+            if not item.data_url.startswith("data:image/jpeg;base64,"):
+                raise HTTPException(
+                    status_code=422,
+                    detail={"code": "invalid_frame_format", "message": "Frames must be base64 JPEG data URLs."},
+                )
+        return await analyst.analyze_uploaded_frames(
+            frames=[f.model_dump() for f in body.frames],
+            filename=body.filename,
+            question=body.question,
+        )
 
     # Serve built React SPA if present
     if FRONTEND_DIST.exists():

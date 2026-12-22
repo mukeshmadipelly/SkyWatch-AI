@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FlaskConical, PlayCircle } from "lucide-react";
 import type { ScenarioTemplate } from "../types";
+import { VideoUploadAnalyzer } from "./VideoUploadAnalyzer";
 
 interface Props {
   templates: ScenarioTemplate[];
@@ -34,7 +35,8 @@ export function ScenarioLabView({ templates, busy, onLaunch }: Props) {
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-12">
+    <div className="space-y-5">
+      <div className="grid gap-4 lg:grid-cols-12">
       <div className="space-y-2.5 lg:col-span-5">
         {templates.map((t) => (
           <button
@@ -140,6 +142,9 @@ export function ScenarioLabView({ templates, busy, onLaunch }: Props) {
           </button>
         </div>
       </div>
+      </div>
+
+      <VideoUploadAnalyzer />
     </div>
   );
 }

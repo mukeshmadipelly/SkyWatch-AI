@@ -182,3 +182,18 @@ export function fetchNotifications(runId: string): Promise<{ items: Notification
 export function markNotificationsRead(runId: string): Promise<{ marked_read: number }> {
   return apiFetch(`/api/v1/runs/${runId}/notifications/read`, { method: "POST" });
 }
+
+export function analyzeUploadedFrames(payload: {
+  filename: string;
+  question: string;
+  frames: { offset_s: number; data_url: string }[];
+}): Promise<{
+  mode: "ai" | "template" | "unavailable";
+  blocked: boolean;
+  filename: string;
+  frame_count: number;
+  analysis: string;
+  limitations: string;
+}> {
+  return apiFetch("/api/v1/analyze-upload", { method: "POST", body: JSON.stringify(payload) });
+}

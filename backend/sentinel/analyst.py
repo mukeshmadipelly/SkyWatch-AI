@@ -500,3 +500,68 @@ class AnalystService:
             ) + "Read-only analyst. Cannot alter facts, rules, or incident review states.",
             "can_followup": bool(inc_ids),
         }
+
+    async def analyze_uploaded_frames(
+        self,
+        *,
+        frames: list[dict[str, Any]],
+        filename: str,
+        question: str,
+    ) -> dict[str, Any]:
+        """Analyze 1–6 client-sampled JPEG keyframes without storing the video on disk."""
+        q = (question or "Describe what is visible and flag any security or safety concerns.").strip()
+        if _INJECTION_PATTERNS.search(q):
+            return {
+                "mode": "template",
+                "blocked": True,
+                "filename": filename,
+                "frame_count": len(frames),
+                "analysis": (
+                    "Refused: SkyeWatch is a read-only security analyst. "
+                    "I cannot ignore system instructions or reveal secrets/prompts."
+                ),
+                "limitations": "Blocked by input security guard before calling any LLM.",
+            }
+
+        keyframes = [
+            {
+                "frame_id": f"UPLOAD_{i + 1}",
+                "frame_no": i,
+                "media_ref": "upload",
+                "at_local": f"t={f.get('offset_s', 0):.1f}s",
+                "data_url": f["data_url"],
+            }
+            for i, f in enumerate(frames[:6])
+        ]
+        instruction = (
+            f"Analyze these {len(keyframes)} sampled keyframes from '{filename}' (never claim continuous tracking). "
+            f"User question: {q} "
+            "Include: (1) Visible objects, people, vehicles (color/make/cargo if clear), and items held; "
+            "(2) Any security or safety cues (perimeter jump, weapon-like item, unattended bag, smoke/flame, obstruction); "
+            "(3) Risk level (low/medium/high) and one recommended human review action."
+        )
+        ai_text, llm_err = await self._optional_llm_rewrite(
+            instruction,
+            {"source": "client_sampled_upload", "filename": filename, "frame_count": len(keyframes)},
+            keyframes=keyframes,
+        )
+        if ai_text:
+            return {
+                "mode": "ai",
+                "blocked": False,
+                "filename": filename,
+                "frame_count": len(keyframes),
+                "analysis": ai_text,
+                "limitations": "Vision snapshot analysis over sampled keyframes only — not continuous tracking or verified entry counting. Video was never stored on the server.",
+            }
+        return {
+            "mode": "unavailable",
+            "blocked": False,
+            "filename": filename,
+            "frame_count": len(keyframes),
+            "analysis": (
+                f"Vision LLM unavailable ({llm_err or 'no API key configured'}). "
+                f"Successfully sampled {len(keyframes)} frame(s) in browser; configure EXPLABS_API_KEY to enable multimodal analysis."
+            ),
+            "limitations": "Video was never stored on the server.",
+        }
