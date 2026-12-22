@@ -144,7 +144,7 @@ export function AnalystPanel({
         {messages.map((m) => (
           <div key={m.answer_id} className="space-y-2 rounded-lg border border-navy-700 bg-navy-900 p-3 text-xs">
             <div className="font-medium text-cyan-200">Q: {m.question}</div>
-            <p className="text-sm leading-relaxed text-slate-100">{m.answer}</p>
+            <p className="whitespace-pre-line text-sm leading-relaxed text-slate-100">{m.answer}</p>
             {m.frames && m.frames.length > 0 && (
               <div className="grid grid-cols-3 gap-2 pt-1">
                 {m.frames.map((fr) => (
@@ -222,7 +222,7 @@ export function AnalystPanel({
   if (isDrawer) {
     return (
       <div className="fixed inset-0 z-50 flex justify-end bg-black/55 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Ask analyst">
-        <div className="h-full w-full max-w-md border-l border-navy-600 bg-navy-950 p-4 shadow-2xl">
+        <div className="h-full w-full max-w-lg border-l border-navy-600 bg-navy-950 p-4 shadow-2xl">
           {content}
         </div>
       </div>

@@ -62,7 +62,7 @@ export default function App() {
   const [unreadNotifs, setUnreadNotifs] = useState(0);
   const [notifOpen, setNotifOpen] = useState(false);
   const [toast, setToast] = useState<NotificationItem | null>(null);
-  const [dismissedToastId, setDismissedToastId] = useState<number | null>(null);
+  const [dismissedToastIds, setDismissedToastIds] = useState<Set<number>>(() => new Set());
 
   const [incBundle, setIncBundle] = useState<IncidentBundle | null>(null);
   const [incLoading, setIncLoading] = useState(false);
@@ -87,11 +87,25 @@ export default function App() {
     setRuns(runRes.items);
     setNotifications(notifRes.items);
     setUnreadNotifs(notifRes.unread);
-    const newestUnread = notifRes.items.find((n) => !n.read_flag && n.channel === "dashboard_toast");
-    if (newestUnread && newestUnread.id !== dismissedToastId) {
+    const newestUnread = notifRes.items.find(
+      (n) => !n.read_flag && n.channel === "dashboard_toast" && !dismissedToastIds.has(n.id)
+    );
+    if (newestUnread) {
       setToast(newestUnread);
+    } else {
+      setToast(null);
     }
-  }, [dismissedToastId]);
+  }, [dismissedToastIds]);
+
+  // Auto-dismiss alert toast after 6 seconds
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => {
+      setDismissedToastIds((prev) => new Set(prev).add(toast.id));
+      setToast(null);
+    }, 6000);
+    return () => window.clearTimeout(t);
+  }, [toast]);
 
   // Bootstrap anonymous guest session & default run
   useEffect(() => {
@@ -552,10 +566,10 @@ export default function App() {
           onOpenFrame={handleOpenFrame}
         />
       )}
-      {toast && (
+      {toast && !analystDrawerOpen && !incBundle && (
         <div
           role="alert"
-          className="fixed bottom-4 right-4 z-50 max-w-sm rounded-xl border border-rose-500/60 bg-navy-900 p-3.5 shadow-2xl"
+          className="fixed bottom-4 left-4 z-40 max-w-sm rounded-xl border border-rose-500/60 bg-navy-900 p-3.5 shadow-2xl"
         >
           <div className="flex items-start justify-between gap-2">
             <div>
@@ -568,10 +582,10 @@ export default function App() {
             <button
               type="button"
               onClick={() => {
-                setDismissedToastId(toast.id);
+                setDismissedToastIds((prev) => new Set(prev).add(toast.id));
                 setToast(null);
               }}
-              className="text-slate-400 hover:text-slate-100"
+              className="rounded p-0.5 text-slate-400 hover:bg-navy-800 hover:text-slate-100"
               aria-label="Dismiss toast"
             >
               <X className="h-4 w-4" />

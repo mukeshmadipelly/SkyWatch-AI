@@ -167,7 +167,7 @@ class AnalystService:
                     {"role": "user", "content": user_content},
                 ],
                 "temperature": 0.1,
-                "max_tokens": 260,
+                "max_tokens": 700,
             }
             try:
                 async with httpx.AsyncClient(timeout=15.0) as client:
@@ -305,10 +305,10 @@ class AnalystService:
                 "blocked": True,
             }
 
-        # Weekly / daily report intent (e.g. "report for the week", "day 2 suspicious activity", "2026-12-21")
+        # Weekly / daily / security activity report intent
         date_match = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", q)
         day_num_match = re.search(r"\bday\s*([1-7])\b", ql)
-        if date_match or day_num_match or any(k in ql for k in ("weekly report", "week report", "daily report", "day report", "this week", "all days", "full week")):
+        if date_match or day_num_match or re.search(r"\b(report|overview|breakdown|this\s+week|all\s+days|full\s+week)\b", ql):
             full_report = self.query.get_report(run_id)
             target_date: str | None = date_match.group(1) if date_match else None
             if not target_date and day_num_match and full_report["days"]:
@@ -317,18 +317,29 @@ class AnalystService:
                     target_date = full_report["days"][idx]["date"]
             rep = self.query.get_report(run_id, date_filter=target_date)
             if rep["days"]:
-                parts = []
+                lines = [
+                    f"SECURITY ACTIVITY REPORT ({rep['scope'].upper()})",
+                    f"Days: {rep['total_days']} | Frames: {rep['total_frames']} | Entries: {rep['total_entries']} | Incidents: {rep['total_incidents']} | Gaps: {rep['total_gaps']}",
+                    "",
+                ]
                 for d in rep["days"]:
-                    unusual = ", ".join(f"{u['rule_id']} ({u['severity']})" for u in d["unusual_incidents"][:5]) or "none"
-                    vehs = f"; vehicles: {', '.join(v['description'] for v in d['vehicles_seen'][:3])}" if d["vehicles_seen"] else ""
-                    parts.append(f"{d['date']}: {d['frame_count']} frames, {d['entry_count']} entries, unusual=[{unusual}]{vehs}")
-                    for u in d["unusual_incidents"][:3]:
-                        inc_ids.append(u["incident_id"])
-                        citations.append({"type": "incident", "id": u["incident_id"], "label": f"{u['rule_id']} · {d['date']}"})
-                        for fid in u["frame_ids"][:1]:
-                            frame_ids.append(fid)
-                            citations.append({"type": "frame", "id": fid, "label": f"Frame {fid}"})
-                text = f"Report ({rep['scope']} — {rep['total_days']} day(s), {rep['total_frames']} frames, {rep['total_entries']} entries, {rep['total_incidents']} incidents): " + " | ".join(parts)
+                    lines.append(f"DAY {d['date']} ({d['frame_count']} frames, {d['entry_count']} entries, {d['incident_count']} incidents, {d['gap_count']} gaps)")
+                    if d["vehicles_seen"]:
+                        v_str = ", ".join(f"{v['description']} [{v['frame_id']}]" for v in d["vehicles_seen"][:5])
+                        lines.append(f"  Vehicles: {v_str}")
+                    if d["unusual_incidents"]:
+                        for u in d["unusual_incidents"]:
+                            f_cite = f" [frames: {', '.join(u['frame_ids'])}]" if u["frame_ids"] else " [telemetry/gap]"
+                            lines.append(f"  - {u['rule_id']} ({u['severity'].upper()}) @ {u['zone_name']} ({u['at_local']}): {u['reason']}{f_cite}")
+                            inc_ids.append(u["incident_id"])
+                            citations.append({"type": "incident", "id": u["incident_id"], "label": f"{u['rule_id']} · {d['date']}"})
+                            for fid in u["frame_ids"][:2]:
+                                frame_ids.append(fid)
+                                citations.append({"type": "frame", "id": fid, "label": f"Frame {fid}"})
+                    else:
+                        lines.append("  - Routine day: no unusual or security incidents triggered.")
+                    lines.append("")
+                text = "\n".join(lines).strip()
                 facts["report"] = rep
             else:
                 text = f"No observations recorded for {target_date or 'the requested period'} in this run."
@@ -488,11 +499,14 @@ class AnalystService:
         keyframes = self._collect_keyframes(run_id, limit=3)
         mode = "template"
         ai_text, llm_err = await self._optional_llm_rewrite(
-            f"Answer the operator's question concisely using the provided facts and any attached video frames: {q}",
+            (
+                f"Answer the operator's question in a clean, structured plain-text format using bullet points and line breaks "
+                f"(include exact rule IDs, severities, zones, times, vehicle/cargo details, and exact Frame IDs from the facts): {q}"
+            ),
             facts,
             keyframes=keyframes or None,
         )
-        if ai_text and len(ai_text) <= 800:
+        if ai_text and len(ai_text) <= 2400:
             text = ai_text
             mode = "ai"
 
